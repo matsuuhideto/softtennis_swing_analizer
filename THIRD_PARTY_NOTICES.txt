@@ -1,0 +1,13 @@
+本アプリは以下のオープンソースソフトウェアを利用しています。
+
+■ MediaPipe Tasks Vision（lib/vision_bundle.mjs, wasm/）
+  Copyright Google LLC
+  Apache License, Version 2.0（全文は LICENSE-Apache-2.0.txt）
+  https://github.com/google-ai-edge/mediapipe
+
+■ MediaPipe Pose Landmarker モデル（models/pose_landmarker_full.task, models/pose_landmarker_lite.task）
+  Copyright Google LLC
+  モデルカード記載のライセンス：Apache License, Version 2.0
+  ※ 本パッケージのモデルファイルは、公開npmパッケージに同梱されていたものを取り出しています。
+    正式運用の前に、Google公式の配布元から取得し直し、ライセンス条件をご確認ください。
+    https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
