@@ -11,3 +11,8 @@
   ※ 本パッケージのモデルファイルは、公開npmパッケージに同梱されていたものを取り出しています。
     正式運用の前に、Google公式の配布元から取得し直し、ライセンス条件をご確認ください。
     https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+
+■ PeerJS（lib/peerjs.min.js）
+  Copyright (c) 2015 Michelle Bu and Eric Zhang
+  MIT License（全文は lib/peerjs-LICENSE.txt）
+  https://peerjs.com
