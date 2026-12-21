@@ -118,7 +118,7 @@ label.pick input{position:absolute;opacity:0;width:1px;height:1px}
   <div class="guide"><div class="gsvg"></div><div><h3>撮影ガイド</h3><ul class="gl"></ul></div></div>
   <label class="pick"><input type="file" accept="video/*"><span class="pl">動画を選ぶ / 撮影する</span></label>
   <button class="camBtn">このアプリで撮影する（人物サイズのガイド・2台同時撮影）</button>
-  <p class="muted camNote hide">アプリ内での撮影と2台同時撮影は、PWA版（ご自身のサイトに置いた版）で使えます。ここでは撮影済みの動画を選んでください。</p>
+  <p class="muted camNote hide"></p>
   <div class="stagebox hide">
     <div class="stage"><video playsinline muted preload="auto"></video><canvas></canvas></div>
     <div class="ctrl">
@@ -274,8 +274,8 @@ const SERVE_GUIDE = {
   side: ['ネットと平行な真横から撮影（利き手側がおすすめ）', '三脚で固定するのが基本（手持ちでも可：脇を締めて構える）。トスの最高点と足元が両方入る距離（5〜7m）で', '毎回同じ位置からサーブする', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける', 'トスのボールが見分けやすいよう、背景に白い物が少ない向きで'],
 };
 const STROKE_GUIDE = {
-  front: ['プレーヤーと向き合う位置（打球方向側）から撮影', '打球が当たらないよう、フェンス越しか打球方向から少し外した位置に', '三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'],
-  side: ['打球方向に対して真横（利き手側がおすすめ）から撮影', '三脚で固定するのが基本（手持ちでも可：脇を締め、コートの線や地面が多く映るように）。腰の高さ・4〜6m離れて全身とラケットを入れる', '毎回同じ場所・同じ向きで打つ', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける', '白いボールが見分けやすいよう、背景に白い壁や白いウェアの人が入らない向きで'],
+  front: ['プレーヤーと向き合う位置（打球方向側）から撮影', '打球が当たらないよう、打球方向（ターゲットの線上）から15〜30°ほど外した位置に（フェンス越しも可）', '三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'],
+  side: ['打球方向に対して真横（利き手側がおすすめ）から撮影', '三脚で固定するのが基本（手持ちでも可：脇を締め、コートの線や地面が多く映るように）。腰の高さ・4〜6m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）', '毎回同じ場所・同じ向きで打つ', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける', '白いボールが見分けやすいよう、背景に白い壁や白いウェアの人が入らない向きで'],
 };
 const GUIDES = { fore: STROKE_GUIDE, back: STROKE_GUIDE, serveO: SERVE_GUIDE, serveC: SERVE_GUIDE };
 const courtSvg = view => {
@@ -382,7 +382,7 @@ function paintHowto() {
       html = `<b>✓ 2つの向きの動画がそろいました</b><p>それぞれのタブで解析し、「レポート」タブで確認してください。1台で別々に撮った動画なので、3D化はできません。</p>`;
     } else {
       const cam = !IN_ARTIFACT && navigator.mediaDevices && navigator.mediaDevices.getUserMedia;
-      html = `<b>撮り方を選んでください</b><ul><li><b style="display:inline">カメラ1台：</b>①${esc(a)}で${n}球 → ②${esc(b)}で${n}球の、計2回撮影します。</li><li><b style="display:inline">カメラ2台（おすすめ）：</b>${cam ? `「このアプリで撮影する」→「2台：親機」を選ぶと、親機で${esc(a)}、子機で${esc(b)}を同時に撮れます。1回（${n}球）で両方そろうので、${esc(b)}の撮影を別に行う必要はありません。3D化もできます。` : `2台同時撮影はPWA版（ご自身のサイトに置いた版）で使えます。1回（${n}球）で${esc(a)}と${esc(b)}の両方がそろい、3D化もできます。`}</li></ul><p class="muted">2台の置き方：親機は${esc(a)}、子機は${esc(b)}（${st.shot.startsWith('serve') ? '親機とほぼ直角の真横' : '親機とほぼ直角になる真横'}）。打球やラケットが当たらない距離をとってください。</p>`;
+      html = `<b>撮り方を選んでください</b><ul><li><b style="display:inline">カメラ1台：</b>①${esc(a)}で${n}球 → ②${esc(b)}で${n}球の、計2回撮影します。</li><li><b style="display:inline">カメラ2台（おすすめ）：</b>${cam ? `「このアプリで撮影する」→「2台：親機」を選ぶと、親機で${esc(a)}、子機で${esc(b)}を同時に撮れます。1回（${n}球）で両方そろうので、${esc(b)}の撮影を別に行う必要はありません。3D化もできます。` : `${esc(camWhy())}2台同時撮影なら、1回（${n}球）で${esc(a)}と${esc(b)}の両方がそろい、3D化もできます。`}</li></ul><p class="muted">2台の置き方：親機は${esc(a)}、子機は${esc(b)}（${st.shot.startsWith('serve') ? '親機とほぼ直角の真横' : '親機とほぼ直角になる真横'}）。打球やラケットが当たらない距離をとってください。</p>`;
     }
     box.className = 'howto ' + cls; box.innerHTML = html;
   }
@@ -400,7 +400,7 @@ function buildView(view) {
   V.status = status;
   $('input[type=file]', root).addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(V, f, f.name, {}); });
   $('.camBtn', root).addEventListener('click', () => { if (CAP && CAP.supported) CAP.open(view); });
-  if (IN_ARTIFACT || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('.camBtn', root).disabled = true; $('.camNote', root).classList.remove('hide'); }
+  if (IN_ARTIFACT || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('.camBtn', root).disabled = true; const cn = $('.camNote', root); cn.textContent = camWhy() + 'ここでは撮影済みの動画を選んでください。'; cn.classList.remove('hide'); }
   V.video.addEventListener('loadedmetadata', async () => {
     // 端末内で録画したWebMは長さ情報がないことがあるため、末尾まで移動して長さを確定させる
     if (!Number.isFinite(V.video.duration)) {
@@ -788,7 +788,7 @@ function renderReport() {
   $('#rEmpty').classList.toggle('hide', dv.length > 0); $('#rBody').classList.toggle('hide', !dv.length);
   if (!dv.length) return;
   $('#rScore').innerHTML = dv.flatMap(k => { const s = st.v[k].res.sum; const ne = st.v[k].res.excl.filter(Boolean).length, nu = st.v[k].res.impacts.length - ne; return [['フォーム', s.form], ['再現性', s.cons]].map(([l, v]) => `<div><span class="muted">${VN[k]}・${l}（${nu}球${ne ? `・除外${ne}` : ''}）</span><b>${v ?? '—'}</b><div class="meter"><i style="width:${v || 0}%"></i></div></div>`); }).join('');
-  const CK = checksNow(); $('#rCkTitle').textContent = `重点チェック（${A.SHOTS[st.shot].name}・${CK.length}項目）`; const SL = { ok: '○ できている', warn: '△ もう少し', ng: '× 要改善', na: '未解析' };
+  const CK = checksNow(); $('#rCkTitle').textContent = `重点チェック（${A.SHOTS[st.shot].name}・${CK.length}項目）` + ((A.SHOTS[st.shot].pausedChecks || []).length ? `　※判定を一時停止中：${A.SHOTS[st.shot].pausedChecks.map(c => c.id + '. ' + c.title).join('、')}` : ''); const SL = { ok: '○ できている', warn: '△ もう少し', ng: '× 要改善', na: '未解析' };
   $('#rChecks').innerHTML = CK.map(c => `<div class="${c.status}"><div class="hd"><span><span class="muted">重点${c.id}</span><br>${esc(c.title)}</span><span style="text-align:right;white-space:nowrap"><b>${c.score ?? '—'}</b><br><span class="muted">${SL[c.status]}</span></span></div>
     <p>${c.status === 'na' ? '必要な向きの動画がまだ解析されていません。' : c.msgs.length ? esc(c.msgs[0]) : 'よくできています。この形を保ちましょう。'}</p>
     <small>${c.items.map(i => `${VN[i.view]}：${esc(i.label || '')}${i.mode === 'cons' ? '（一定さ）' : ''} ${i.score == null ? '—' : i.mode === 'cons' ? `±${fmt(i.sd, i.dp)}` : fmt(i.mean, i.dp)}`).join('　/　')}</small></div>`).join('');
@@ -890,6 +890,10 @@ function reportHtml() {
 }
 // 保存：Claude上では downloads 機能、PWA・通常のブラウザでは共有シートまたはダウンロード
 const IN_ARTIFACT = typeof window.claude?.use === 'function';
+// カメラが使えない理由（アプリ内撮影・2台同時撮影の案内に使う）
+function camWhy() {
+  return 'このブラウザではカメラを使えません。https:// で始まるアドレスで開いているか、ブラウザの設定でこのサイトのカメラを許可しているかを確認してください。';
+}
 const MIME = { html: 'text/html', csv: 'text/csv', mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain' };
 const localSaver = { async save({ filename, data }) {
   const ext = filename.split('.').pop(), blob = data instanceof Blob ? data : new Blob([data], { type: (MIME[ext] || 'application/octet-stream') + ';charset=utf-8' });

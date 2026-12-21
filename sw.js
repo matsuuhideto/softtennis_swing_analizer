@@ -1,6 +1,6 @@
 // ソフトテニス スイング解析 Service Worker
 // アプリ本体は最初に保存し、AIモデルとWASMは初回の解析時に保存する（2回目以降はオフラインで動作）
-const VERSION = 'swing-v11';
+const VERSION = 'swing-v15';
 const CORE = ['./', './index.html', './manifest.webmanifest', './lib/analysis.mjs', './lib/capture.mjs', './lib/motion.mjs', './lib/annotate.mjs', './lib/zip.mjs', './lib/racket.mjs', './lib/racket-db.mjs', './lib/three.mjs', './lib/three-ui.mjs', './lib/peerjs.min.js', './lib/vision_bundle.mjs',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
