@@ -60,7 +60,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .seg button[aria-pressed=true]{background:#fff;color:#0f1e33}
 .tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs .wrap{display:flex;gap:4px}
-.tabs a{flex:1;text-align:center;padding:12px 4px;color:var(--mut);text-decoration:none;font-weight:700;border-bottom:3px solid transparent;font-size:15px;min-height:44px}
+.tabs a{flex:1;text-align:center;padding:12px 2px;color:var(--mut);text-decoration:none;font-weight:700;border-bottom:3px solid transparent;font-size:14px;white-space:nowrap;min-height:44px}
 .tabs a[aria-current=page]{color:var(--ink);border-color:var(--court)}
 .tabs a .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-left:6px;vertical-align:middle}
 .tabs a.done .dot{background:var(--ball);box-shadow:0 0 0 1px #0f1e3355}
@@ -84,12 +84,32 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <a href="#front" id="t-front">① 正面<span class="dot"></span></a>
   <a href="#side" id="t-side">② 横<span class="dot"></span></a>
   <a href="#report" id="t-report">③ レポート</a>
+  <a href="#compare" id="t-compare">④ 比べる</a>
 </div></nav>
 
 <style>
 .view{padding-top:22px;padding-bottom:40px}
 .guide{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:18px;align-items:center;background:var(--card);border-radius:14px;padding:16px;margin:14px 0}
 .guide svg{width:100%;height:auto;display:block}
+.cmpBar,.cmpCtl{background:var(--card);border-radius:14px;padding:12px 14px;margin:12px 0}
+.cmpBar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.cmpBar .muted{flex-basis:100%;margin:4px 0 0;font-size:13px}
+.cmpGrid{display:grid;gap:8px;margin:12px 0}.cmpGrid.lr{grid-template-columns:1fr 1fr}.cmpGrid.tb,.cmpGrid.one{grid-template-columns:1fr}
+.cmpSlot{background:var(--card);border-radius:14px;padding:8px;min-width:0}
+.cmpHead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}.cmpHead b{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmpHead button,.cmpFile span{font-size:13px;min-height:40px}
+.cmpFile{display:inline-flex}.cmpFile input{position:absolute;width:1px;height:1px;opacity:0}.cmpFile span{display:inline-flex;align-items:center;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.cmpBox{position:relative;width:100%;aspect-ratio:9/16;max-height:72vh;margin:0 auto;background:#000;border-radius:10px;overflow:hidden}
+.cmpGrid.tb .cmpBox,.cmpGrid.one .cmpBox{max-width:100%;width:auto;height:min(72vh,100%)}
+.cmpZoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}.cmpZoom video,.cmpZoom canvas{position:absolute;inset:0;width:100%;height:100%}.cmpZoom video{object-fit:fill}
+.cmpBox canvas{touch-action:pan-y}.cmpBox.zoomed canvas{touch-action:none}.cmpZl{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px}.cmpZl:empty{display:none}
+.cmpLink{display:inline-flex;gap:6px;align-items:center;min-height:44px}.cmpZhelp{flex-basis:100%;font-size:13px}
+.cmpEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfd8e3}
+#v-compare.drawing .cmpBox canvas{touch-action:none;cursor:crosshair}
+.cmpCtl .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.cmpCtl button{min-height:44px}
+.cmpSeek{width:100%;margin:8px 0 2px}.cmpTime{font-variant-numeric:tabular-nums}
+.cmpTools button[aria-pressed=true]{background:var(--court);color:#fff}
+.cmpColors{display:inline-flex;gap:6px}.cmpColors button{width:36px;min-height:36px;height:36px;border-radius:50%;background:var(--c);border:2px solid var(--line)}.cmpColors button[aria-pressed=true]{outline:3px solid var(--court);outline-offset:2px;background:var(--c)}
+.fromSel{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--card)}.fromSel label{display:flex;gap:6px;align-items:center;min-height:44px;font-weight:700}.fromSel .muted{flex-basis:100%;font-size:13px}
 .howto{border-radius:14px;padding:12px 16px;margin:12px 0 0;background:var(--card);border-left:6px solid #1f5fae}
 .howto.ok{border-left-color:#2e9d4f}.howto.warn{border-left-color:#e08a00}
 .howto b{display:block;margin-bottom:4px}.howto ol,.howto ul{margin:4px 0 0;padding-left:1.3em}.howto li{margin:2px 0}.howto p{margin:4px 0 0}
@@ -115,6 +135,7 @@ label.pick input{position:absolute;opacity:0;width:1px;height:1px}
 <template id="tplView">
   <h2 class="vt"></h2>
   <div class="howto" aria-live="polite"></div>
+  <div class="fromSel hide" role="radiogroup" aria-label="撮影する位置"><b>撮影する位置</b><label><input type="radio" name="fromSel" value="front">正面（打球方向側）</label><label><input type="radio" name="fromSel" value="back">後ろ（選手の背中側）</label><span class="muted">どちらでも同じ基準で判定します（後ろからは目が映らないため、目線は頭の高さで代用）。</span></div>
   <div class="guide"><div class="gsvg"></div><div><h3>撮影ガイド</h3><ul class="gl"></ul></div></div>
   <label class="pick"><input type="file" accept="video/*"><span class="pl">動画を選ぶ / 撮影する</span></label>
   <button class="camBtn">このアプリで撮影する（人物サイズのガイド・2台同時撮影）</button>
@@ -185,6 +206,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;min-height:44px
 .meter{height:8px;background:var(--line);border-radius:5px;margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--court)}
 </style>
 
+<section class="view wrap hide" id="v-compare"></section>
 <section class="view wrap hide" id="v-report">
   <h2>総合レポート</h2>
   <p class="muted" id="rEmpty">正面か横の解析が終わると、ここにまとめが表示されます。</p>
@@ -254,15 +276,20 @@ import * as A from './lib/analysis.mjs';
 import { initCapture } from './lib/capture.mjs';
 import * as M from './lib/motion.mjs';
 import { initAnnotate } from './lib/annotate.mjs';
+import { initCompare } from './lib/compare.mjs';
 import { initRacket, loadRacket } from './lib/racket.mjs';
 import { initThree } from './lib/three-ui.mjs';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, dp) => { if (!Number.isFinite(v)) return '—'; const s = v.toFixed(dp); return /^-0(\.0+)?$/.test(s) ? s.slice(1) : s; };
-const VN = new Proxy({}, { get: (_, k) => (A.SHOTS[st.shot].views[k] || '') });
+const VN = new Proxy({}, { get: (_, k) => (k === 'front' && strokeBack() ? '後ろ' : (A.SHOTS[st.shot].views[k] || '')) });
 let THR = null;
-const st = { hand: 'right', mode: 'std', expected: 5, shot: 'fore', height: 0, v: {} };
+let CMP = null; // 比べる・描く
+const st = { hand: 'right', mode: 'std', expected: 5, shot: 'fore', height: 0, frontFrom: 'front', v: {} };
+try { if (localStorage.getItem('fh-front-from') === 'back') st.frontFrom = 'back'; } catch (e) {}
+// ストロークの①は「正面」または「後ろ」から撮れる
+const strokeBack = () => !st.shot.startsWith('serve') && st.frontFrom === 'back';
 const STORE = 'fh-swing-v1';
 let store = { sessions: [], qlog: [], labels: [], impactLog: [], overrides: {} };
 try { store = Object.assign(store, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
@@ -277,19 +304,22 @@ const STROKE_GUIDE = {
   front: ['プレーヤーと向き合う位置（打球方向側）から撮影', '打球が当たらないよう、打球方向（ターゲットの線上）から15〜30°ほど外した位置に（フェンス越しも可）', '三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'],
   side: ['打球方向に対して真横（利き手側がおすすめ）から撮影', '三脚で固定するのが基本（手持ちでも可：脇を締め、コートの線や地面が多く映るように）。腰の高さ・4〜6m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）', '毎回同じ場所・同じ向きで打つ', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける', '白いボールが見分けやすいよう、背景に白い壁や白いウェアの人が入らない向きで'],
 };
+const STROKE_BACK_GUIDE = ['選手の背中側（打球方向の反対側）から、打球方向に向けて撮影', '真後ろから15〜30°ほどずらすと、打点とラケットが体に隠れにくくなります', '三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）', '60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'];
 const GUIDES = { fore: STROKE_GUIDE, back: STROKE_GUIDE, serveO: SERVE_GUIDE, serveC: SERVE_GUIDE };
+const guideFor = view => view === 'front' && strokeBack() ? STROKE_BACK_GUIDE : GUIDES[st.shot][view];
 const courtSvg = view => {
   const serve = st.shot.startsWith('serve');
   const cam = (x, y, on, lab) => `<g opacity="${on ? 1 : .35}"><rect x="${x - 13}" y="${y - 9}" width="26" height="18" rx="4" fill="${on ? '#d8f20a' : '#fff'}" stroke="#0f1e33" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#0f1e33"/><text x="${x}" y="${y + 26}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${lab}</text></g>`;
   return `<svg viewBox="0 0 220 230" role="img" aria-label="${VN[view]}からの撮影位置の図"><rect width="220" height="230" rx="12" fill="#1f5fae"/><rect x="30" y="20" width="160" height="200" fill="none" stroke="#fff" stroke-width="2"/><line x1="30" y1="40" x2="190" y2="40" stroke="#fff" stroke-width="3" stroke-dasharray="4 3"/><text x="110" y="34" text-anchor="middle" font-size="11" fill="#fff">ネット方向</text>
   <path d="M110 180 L110 70" stroke="#d8f20a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar)"/><defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d8f20a"/></marker></defs>
   <circle cx="110" cy="${serve ? 172 : 186}" r="11" fill="#fff"/><text x="110" y="${serve ? 176 : 190}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f1e33">人</text>
-  ${serve ? cam(110, 206, view === 'front', '') + cam(176, 172, view === 'side', '横') + `<text x="140" y="210" font-size="12" font-weight="700" fill="#fff">後ろ</text>` : cam(78, 92, view === 'front', '正面') + cam(176, 186, view === 'side', '横')}</svg>`;
+  ${serve ? cam(110, 206, view === 'front', '') + cam(176, 172, view === 'side', '横') + `<text x="140" y="210" font-size="12" font-weight="700" fill="#fff">後ろ</text>` : (strokeBack() ? cam(92, 210, view === 'front', '') + `<text x="56" y="214" font-size="12" font-weight="700" fill="#fff">後ろ</text>` : cam(78, 92, view === 'front', '正面')) + cam(176, 186, view === 'side', '横')}</svg>`;
 };
 
 // ---------- 姿勢推定モデル ----------
 let LM = null, lmKind = '', tsClock = 0;
 async function getLandmarker(status) {
+  if (window.__lmHook) return window.__lmHook; // テスト用
   const kind = st.mode === 'fast' ? 'lite' : 'full';
   if (LM && lmKind === kind) return LM;
   status('AIモデルを読み込み中…（初回のみ・約25MB）');
@@ -351,7 +381,9 @@ function paintLabels(V) {
   const root = V.root, n = V.view === 'front' ? '①' : '②';
   $('.vt', root).textContent = `${n} ${VN[V.view]}から撮影（${A.SHOTS[st.shot].name}）`;
   $('.gsvg', root).innerHTML = courtSvg(V.view);
-  $('.gl', root).innerHTML = GUIDES[st.shot][V.view].map(t => `<li>${esc(t)}</li>`).join('');
+  $('.gl', root).innerHTML = guideFor(V.view).map(t => `<li>${esc(t)}</li>`).join('');
+  const fs = $('.fromSel', root);
+  if (fs) { fs.classList.toggle('hide', V.view !== 'front' || st.shot.startsWith('serve')); fs.querySelectorAll('input').forEach(i => { i.checked = i.value === st.frontFrom; }); }
   paintHowto();
 }
 // 撮り方の案内：1台か2台か、今どこまでそろっているかに合わせて表示を変える
@@ -400,6 +432,16 @@ function buildView(view) {
   V.status = status;
   $('input[type=file]', root).addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(V, f, f.name, {}); });
   $('.camBtn', root).addEventListener('click', () => { if (CAP && CAP.supported) CAP.open(view); });
+  // ①の撮影位置（正面／後ろ）の切り替え
+  root.querySelectorAll('.fromSel input').forEach(i => { i.name = 'fromSel-' + view; i.addEventListener('change', () => {
+    if (!i.checked) return;
+    st.frontFrom = i.value === 'back' ? 'back' : 'front';
+    try { localStorage.setItem('fh-front-from', st.frontFrom); } catch (e) {}
+    for (const W of Object.values(st.v)) paintLabels(W);
+    paintTabs();
+    const F = st.v.front;
+    if (F && F.res) { recompute(F, F.res.impacts.slice(), F.res.excl.slice()); F.status(`撮影位置を「${VN.front}」にして判定し直しました。`); }
+  }); });
   if (IN_ARTIFACT || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('.camBtn', root).disabled = true; const cn = $('.camNote', root); cn.textContent = camWhy() + 'ここでは撮影済みの動画を選んでください。'; cn.classList.remove('hide'); }
   V.video.addEventListener('loadedmetadata', async () => {
     // 端末内で録画したWebMは長さ情報がないことがあるため、末尾まで移動して長さを確定させる
@@ -494,6 +536,8 @@ function seek(v, t) {
   });
 }
 
+// 解析：2段階（①粗く見てインパクトを探す → ②インパクトの前後だけ細かく解析）。
+// 見つかった球が球数の設定より少ないときは、全コマを細かく解析し直す
 async function runAnalysis(V) {
   const go = $('.go', V.root), prog = $('.prog', V.root), bar = $('i', prog);
   go.disabled = true; prog.classList.remove('hide'); bar.style.width = '0%';
@@ -501,28 +545,87 @@ async function runAnalysis(V) {
     const lm = await getLandmarker(V.status);
     const v = V.video; v.pause();
     try { await v.play(); v.pause(); } catch (e) {}
-    const dt = 1 / (st.mode === 'fine' ? 60 : 30), dur = v.duration, raw = [];
-    prevGray = null; refGray = null; camCum = [0, 0, 0];
+    const fine = 1 / (st.mode === 'fine' ? 60 : 30), dur = v.duration, wantBall = V.view === 'side' || st.shot.startsWith('serve');
+    const nF = Math.floor((dur - 0.01) / fine) + 1; // 細かい解析のコマ数（全体）
+    prevGray = null; refGray = null; camCum = [0, 0, 0]; camR = null;
     const t0 = performance.now();
-    for (let t = 0; t <= dur - 0.01; t += dt) {
-      await seek(v, t);
-      tsClock += Math.round(dt * 1000) || 1;
+    // 1コマ解析
+    const one = (t, ball) => {
+      tsClock += Math.round(fine * 1000) || 1;
       let r = null; try { r = lm.detectForVideo(v, tsClock); } catch (e) {}
       const p = r && r.landmarks && r.landmarks[0];
       const lmA = p ? p.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)]) : null;
       let sc = { ball: [], cam: [0, 0] };
-      try { sc = scanFrame(v, V.W, V.H, lmA, V.view === 'side' || st.shot.startsWith('serve')); } catch (e) {}
-      raw.push({ t, lm: lmA, ball: sc.ball, cam: sc.cam });
-      if (raw.length % 5 === 0) {
-        const f = t / dur, el = (performance.now() - t0) / 1000;
-        bar.style.width = (f * 100).toFixed(1) + '%';
-        V.status(`解析中… ${Math.round(f * 100)}%（残り約${Math.max(1, Math.round(el / Math.max(f, .01) - el))}秒）`);
+      try { sc = scanFrame(v, V.W, V.H, lmA, ball); } catch (e) {}
+      return { t, lm: lmA, ball: sc.ball, cam: sc.cam };
+    };
+    // 進み具合（全体の作業量に対する割合で表示）
+    let done = 0, total = 1;
+    const tick = (label) => {
+      done++;
+      if (done % 5) return;
+      const f = Math.min(1, done / total), el = (performance.now() - t0) / 1000;
+      bar.style.width = (f * 100).toFixed(1) + '%';
+      V.status(`${label}… ${Math.round(f * 100)}%（残り約${Math.max(1, Math.round(el / Math.max(f, .01) - el))}秒）`);
+    };
+    const fullFine = async (label) => {
+      prevGray = null; refGray = null; camCum = [0, 0, 0]; camR = null;
+      const raw = [];
+      for (let i = 0; i < nF; i++) { const t = i * fine; await seek(v, t); raw.push(one(t, wantBall)); tick(label); }
+      return raw;
+    };
+    let raw, how = '';
+    const coarse = 0.1, SH = A.SHOTS[st.shot], pre = (SH.pre || 1.2) + 0.5, post = 1.0; // 判定に使う範囲（構え〜フィニッシュ）＋インパクト位置の誤差の余裕
+    if (dur < 6 || window.__forceFull) { // 短い動画は最初から細かく（__forceFull はテスト用）
+      total = nF; raw = await fullFine('解析中'); how = 'full';
+    } else {
+      // ① 粗く（1秒に10コマ）
+      const nC = Math.floor((dur - 0.01) / coarse) + 1, C = [];
+      total = nC + nF * 0.6; // 目安（②の量はまだ分からない）
+      for (let i = 0; i < nC; i++) { const t = i * coarse; await seek(v, t); C.push(one(t, false)); tick('解析中（1/2：インパクトを探しています）'); }
+      const resC = A.analyzeView(V.view, C, V.W, V.H, st.hand, st.expected, null, null, st.shot, st.height, { fromBack: strokeBack() });
+      const T = resC.autoImpacts.map(k => resC.times[k]);
+      if (T.length < st.expected) {
+        total = done + nF; raw = await fullFine('解析中（見つかった球が少ないため、全コマを細かく解析しています）'); how = 'retry';
+      } else {
+        // ② インパクトの前後だけ細かく（重なる区間はまとめる）
+        const win = [];
+        for (const x of T.slice().sort((a, b) => a - b)) { const a = Math.max(0, x - pre), b = Math.min(dur, x + post); if (win.length && a <= win[win.length - 1][1]) win[win.length - 1][1] = Math.max(win[win.length - 1][1], b); else win.push([a, b]); }
+        const idx = new Set(); for (const [a, b] of win) for (let i = Math.ceil(a / fine); i * fine <= b && i < nF; i++) idx.add(i);
+        total = done + idx.size;
+        const fineMap = new Map(), order = [...idx].sort((a, b) => a - b);
+        let last = -2;
+        for (const i of order) {
+          const t = i * fine;
+          if (i !== last + 1) { // 区間の始め：前のコマとの比較をやり直し、カメラの向きは近くの粗いコマから始める
+            prevGray = null; const c = C[Math.min(C.length - 1, Math.round(t / coarse))];
+            if (c && c.cam && bc.width) { camCum = [c.cam[0] * bc.width, c.cam[1] * bc.height, c.cam[2] || 0]; }
+            tsClock += 1000;
+          }
+          await seek(v, t); fineMap.set(i, one(t, wantBall)); tick('解析中（2/2：インパクトの前後を詳しく解析しています）'); last = i;
+        }
+        // 細かい間隔にそろえる：区間の外は粗いコマを直線で補う（ボールは区間の中だけ）
+        const lerp = (a, b, u) => a + (b - a) * u;
+        raw = [];
+        for (let i = 0; i < nF; i++) {
+          if (fineMap.has(i)) { raw.push(fineMap.get(i)); continue; }
+          const t = i * fine, q = t / coarse, k0 = Math.min(C.length - 1, Math.floor(q)), k1 = Math.min(C.length - 1, k0 + 1), u = k1 > k0 ? q - k0 : 0, a = C[k0], b = C[k1];
+          const lmI = a.lm && b.lm ? a.lm.map((p, j) => [+lerp(p[0], b.lm[j][0], u).toFixed(4), +lerp(p[1], b.lm[j][1], u).toFixed(4), Math.min(p[2], b.lm[j][2])]) : (u < 0.5 ? a.lm : b.lm);
+          const cam = a.cam && b.cam && a.cam.length === b.cam.length ? a.cam.map((x, j) => +lerp(x, b.cam[j], u).toFixed(7)) : (a.cam || [0, 0]);
+          raw.push({ t, lm: lmI, ball: [], cam, coarse: true });
+        }
+        V.raw = raw; recompute(V);
+        if (V.res.autoImpacts.length < st.expected) { total = done + nF; raw = await fullFine('解析中（見つかった球が少ないため、全コマを細かく解析しています）'); how = 'retry'; }
+        else how = `two:${Math.round((1 - (nC + idx.size) / nF) * 100)}`;
       }
     }
     V.raw = raw;
     recompute(V);
     const inh = V.res.excl.filter(Boolean).length, PO = partnerOf(V);
-    V.status(`解析完了：${raw.length}コマを解析しました。` + (inh && PO ? `${VN[PO.view]}で除外した球（${inh}球）を、こちらでも除外しています。` : ''));
+    const nImp = V.res.autoImpacts.length;
+    const note = how === 'retry' ? `（見つかった球が球数の設定より少なかったため、全コマを細かく解析し直しました${nImp < st.expected ? `。それでも見つかったのは${nImp}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください` : ''}）`
+      : how.startsWith('two:') ? `（2段階解析：インパクトの前後を細かく解析し、作業量を約${Math.max(0, +how.slice(4))}%減らしました）` : '';
+    V.status(`解析完了：${raw.length}コマ${note}。所要時間 約${Math.round((performance.now() - t0) / 1000)}秒。` + (inh && PO ? `${VN[PO.view]}で除外した球（${inh}球）を、こちらでも除外しています。` : ''));
     logQuality(V);
     location.hash = V.view; // そのまま結果へ
   } catch (e) {
@@ -550,13 +653,13 @@ function linkExclusion(V, i, val) {
   V.status(`${VN[O.view]}の同じ球（${j + 1}球目）も${val ? '除外しました' : '集計に戻しました'}。`);
 }
 function recompute(V, impacts, excl) {
-  V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts, excl, st.shot, st.height);
+  V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts, excl, st.shot, st.height, { fromBack: strokeBack() });
   // 自動の解析では、もう一方の向きで除外済みの球を、こちらでも除外して始める
   const O = !excl && partnerOf(V);
   if (O && O.res.excl.some(Boolean)) {
     const ex = V.res.impacts.map((_, i) => false); let n = 0;
     O.res.excl.forEach((x, j) => { if (!x) return; const i = matchSwing(O, j, V); if (i >= 0) { ex[i] = true; n++; } });
-    if (n) { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, V.res.impacts.slice(), ex, st.shot, st.height); V.status(`${VN[O.view]}で除外した球（${n}球）を、こちらでも除外しました。`); }
+    if (n) { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, V.res.impacts.slice(), ex, st.shot, st.height, { fromBack: strokeBack() }); V.status(`${VN[O.view]}で除外した球（${n}球）を、こちらでも除外しました。`); }
   }
   renderResult(V);
   markTabs(); renderReport();
@@ -788,7 +891,7 @@ function renderReport() {
   $('#rEmpty').classList.toggle('hide', dv.length > 0); $('#rBody').classList.toggle('hide', !dv.length);
   if (!dv.length) return;
   $('#rScore').innerHTML = dv.flatMap(k => { const s = st.v[k].res.sum; const ne = st.v[k].res.excl.filter(Boolean).length, nu = st.v[k].res.impacts.length - ne; return [['フォーム', s.form], ['再現性', s.cons]].map(([l, v]) => `<div><span class="muted">${VN[k]}・${l}（${nu}球${ne ? `・除外${ne}` : ''}）</span><b>${v ?? '—'}</b><div class="meter"><i style="width:${v || 0}%"></i></div></div>`); }).join('');
-  const CK = checksNow(); $('#rCkTitle').textContent = `重点チェック（${A.SHOTS[st.shot].name}・${CK.length}項目）` + ((A.SHOTS[st.shot].pausedChecks || []).length ? `　※判定を一時停止中：${A.SHOTS[st.shot].pausedChecks.map(c => c.id + '. ' + c.title).join('、')}` : ''); const SL = { ok: '○ できている', warn: '△ もう少し', ng: '× 要改善', na: '未解析' };
+  const CK = checksNow(); $('#rCkTitle').textContent = `重点チェック（${A.SHOTS[st.shot].name}・${CK.length}項目）` + ((A.SHOTS[st.shot].pausedChecks || []).length ? `　※判定を一時停止中：${A.SHOTS[st.shot].pausedChecks.map(c => c.title).join('、')}` : ''); const SL = { ok: '○ できている', warn: '△ もう少し', ng: '× 要改善', na: '未解析' };
   $('#rChecks').innerHTML = CK.map(c => `<div class="${c.status}"><div class="hd"><span><span class="muted">重点${c.id}</span><br>${esc(c.title)}</span><span style="text-align:right;white-space:nowrap"><b>${c.score ?? '—'}</b><br><span class="muted">${SL[c.status]}</span></span></div>
     <p>${c.status === 'na' ? '必要な向きの動画がまだ解析されていません。' : c.msgs.length ? esc(c.msgs[0]) : 'よくできています。この形を保ちましょう。'}</p>
     <small>${c.items.map(i => `${VN[i.view]}：${esc(i.label || '')}${i.mode === 'cons' ? '（一定さ）' : ''} ${i.score == null ? '—' : i.mode === 'cons' ? `±${fmt(i.sd, i.dp)}` : fmt(i.mean, i.dp)}`).join('　/　')}</small></div>`).join('');
@@ -811,7 +914,9 @@ function renderReport() {
     const fsP = A.formScore(p.mean, r.def), fsN = r.fs, better = fsN > fsP ? 1 : fsN < fsP ? -1 : 0;
     rows.push(`<tr><td>${VN[k]}・${esc(r.def.label)}</td><td>${fmt(p.mean, r.def.dp)}</td><td><b>${fmt(r.mean, r.def.dp)}</b></td><td class="${better > 0 ? 'up' : better < 0 ? 'down' : ''}">${better > 0 ? '改善' : better < 0 ? '後退' : '維持'}</td><td>±${fmt(p.sd, r.def.dp)} → ±${fmt(r.sd, r.def.dp)}</td></tr>`);
   }
-  if (prev && prev.checks) for (const c of checksNow()) { const a = prev.checks[c.id], b = c.score; if (a == null || b == null) continue; rows.unshift(`<tr><td><b>重点${c.id}</b> ${esc(c.title)}</td><td>${a}点</td><td><b>${b}点</b></td><td class="${b > a ? 'up' : b < a ? 'down' : ''}">${b > a ? '改善' : b < a ? '後退' : '維持'}</td><td>—</td></tr>`); }
+  if (prev && prev.checks) for (const c of checksNow()) { const a = prev.checks[c.id], b = c.score; if (a == null || b == null) continue;
+    // 項目の内容が同じときだけ比べる（項目名を記録していない以前の記録とは比べない。項目の並びを変えたため）
+    if (!prev.ckT || prev.ckT[c.id] !== c.title) continue; rows.unshift(`<tr><td><b>重点${c.id}</b> ${esc(c.title)}</td><td>${a}点</td><td><b>${b}点</b></td><td class="${b > a ? 'up' : b < a ? 'down' : ''}">${b > a ? '改善' : b < a ? '後退' : '維持'}</td><td>—</td></tr>`); }
   $('#pCmp').innerHTML = rows.length ? `<thead><tr><th>指標</th><th>前回</th><th>今回</th><th>判定</th><th>ばらつき</th></tr></thead><tbody>${rows.join('')}</tbody>` : '';
   $('#pCmpNone').classList.toggle('hide', rows.length > 0);
   if (prev && !rows.length) $('#pCmpNone').textContent = '前回の記録と同じ向きの解析がまだありません。';
@@ -820,7 +925,8 @@ function sessionData() {
   const views = {};
   for (const k of doneViews()) { const s = st.v[k].res.sum; views[k] = { form: s.form, cons: s.cons, n: st.v[k].res.impacts.length, excluded: st.v[k].res.excl.filter(Boolean).length, metrics: Object.fromEntries(s.rows.map(r => [r.def.k, { mean: Number.isFinite(r.mean) ? +r.mean.toFixed(3) : null, sd: +r.sd.toFixed(3) }])) }; }
   const checks = Object.fromEntries(checksNow().map(c => [c.id, c.score]));
-  return { id: Date.now(), date: nowLabel(), shot: st.shot, checks, hand: st.hand, goal: $('#pGoal').value.trim(), next: $('#pNext').value.trim(), memo: $('#pMemo').value.trim(), views };
+  const ckT = Object.fromEntries(checksNow().map(c => [c.id, c.title]));
+  return { id: Date.now(), date: nowLabel(), shot: st.shot, checks, ckT, hand: st.hand, goal: $('#pGoal').value.trim(), next: $('#pNext').value.trim(), memo: $('#pMemo').value.trim(), views };
 }
 function renderHistory() {
   const S = store.sessions;
@@ -894,7 +1000,7 @@ const IN_ARTIFACT = typeof window.claude?.use === 'function';
 function camWhy() {
   return 'このブラウザではカメラを使えません。https:// で始まるアドレスで開いているか、ブラウザの設定でこのサイトのカメラを許可しているかを確認してください。';
 }
-const MIME = { html: 'text/html', csv: 'text/csv', mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain' };
+const MIME = { png: 'image/png', html: 'text/html', csv: 'text/csv', mp4: 'video/mp4', webm: 'video/webm', txt: 'text/plain' };
 const localSaver = { async save({ filename, data }) {
   const ext = filename.split('.').pop(), blob = data instanceof Blob ? data : new Blob([data], { type: (MIME[ext] || 'application/octet-stream') + ';charset=utf-8' });
   const file = new File([blob], filename, { type: MIME[ext] || blob.type });
@@ -909,8 +1015,8 @@ const dlReady = (async () => { if (!IN_ARTIFACT) return localSaver; try { return
 dlReady.then(d => { if (!d) document.querySelectorAll('.dl').forEach(b => b.classList.add('hide')); });
 async function save(filename, data) {
   const d = await dlReady; if (!d) return;
-  try { await d.save({ filename, data }); $('#xMsg').textContent = '保存しました。'; }
-  catch (e) { $('#xMsg').textContent = e && e.code === 'declined' ? '保存をキャンセルしました。' : '保存できませんでした（' + (e && e.code || e) + '）。テキストでコピーをお使いください。'; }
+  try { await d.save({ filename, data }); $('#xMsg').textContent = '保存しました。'; return 'ok'; }
+  catch (e) { $('#xMsg').textContent = e && e.code === 'declined' ? '保存をキャンセルしました。' : '保存できませんでした（' + (e && e.code || e) + '）。テキストでコピーをお使いください。'; return e && e.code === 'declined' ? 'declined' : 'error'; }
 }
 $('#xHtml').addEventListener('click', () => save(`${A.SHOTS[st.shot].slug}-report-${today()}.html`, reportHtml()));
 $('#xCsv').addEventListener('click', () => save(`${A.SHOTS[st.shot].slug}-metrics-${today()}.csv`, csvText()));
@@ -931,8 +1037,9 @@ $('#hTable').addEventListener('click', e => {
 // ---------- 設定・タブ ----------
 function markTabs() { for (const k of ['front', 'side']) $('#t-' + k).classList.toggle('done', !!(st.v[k] && st.v[k].res)); }
 function route() {
-  const h = (location.hash || '#front').slice(1), cur = ['front', 'side', 'report'].includes(h) ? h : 'front';
-  for (const k of ['front', 'side', 'report']) { $('#v-' + k).classList.toggle('hide', k !== cur); const t = $('#t-' + k); cur === k ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }
+  const h = (location.hash || '#front').slice(1), cur = ['front', 'side', 'report', 'compare'].includes(h) ? h : 'front';
+  if (CMP) { if (cur === 'compare') CMP.open(); else CMP.close(); }
+  for (const k of ['front', 'side', 'report', 'compare']) { $('#v-' + k).classList.toggle('hide', k !== cur); const t = $('#t-' + k); cur === k ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }
   if (cur === 'report') { renderReport(); renderHistory(); renderQlog(); renderAcc(); renderAnn(); }
 }
 addEventListener('hashchange', route);
@@ -968,6 +1075,7 @@ async function renderAnn() {
   const c = await ANN.count();
   $('#annSum').textContent = c.frames ? `記録済み：${c.frames}コマ（スイング${c.seqs}本分）。ボールあり${c.balls}コマ、ラケットあり${c.rackets}コマ。` : 'まだ記録がありません。各解析画面の「ボール・ラケットの位置を記録する」から記録できます。';
 }
+try { CMP = initCompare({ $, esc, st, VN, A, drawSkel, nearest, save, today }); if (location.hash === '#compare') CMP.open(); } catch (e) { console.error(e); }
 try { ANN = initAnnotate({ $, esc, st, A, save, today, nowLabel, seek, onChange: renderAnn }); } catch (e) { console.error(e); }
 $('#annExp').addEventListener('click', async () => { $('#annMsg').textContent = 'ZIPを作成中…'; try { const ok = await ANN.exportZip(); $('#annMsg').textContent = ok ? '' : 'まだ記録がありません。'; } catch (e) { $('#annMsg').textContent = '書き出せませんでした：' + (e && e.message || e); } });
 $('#annClr').addEventListener('click', async e => { const b = e.target; if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'もう一度押すと消去'; return; } await ANN.clear(); b.dataset.armed = ''; b.textContent = '学習用データを消去'; $('#annMsg').textContent = '消去しました。'; });
