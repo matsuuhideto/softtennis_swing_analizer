@@ -1,9 +1,9 @@
 /* ソフトテニス スイング解析 - Service Worker
    VERSION・ASSETS の末尾とファイルの一覧は、build-pwa-swing.sh が自動で入れる（手で変えない） */
-const VERSION = 'swing-app-49ea52bb';     // 画面と部品（版ごとに1組）
+const VERSION = 'swing-app-4462427b';     // 画面と部品（版ごとに1組）
 const ASSETS = 'swing-assets-149b14aa';  // AIモデル・WASM・大きいライブラリ（中身が同じなら、版が上がっても取り直さない）
 const FONTS = 'swing-fonts';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './lib/analysis.mjs?v=49ea52bb', './lib/annotate.mjs?v=49ea52bb', './lib/capture.mjs?v=49ea52bb', './lib/compare.mjs?v=49ea52bb', './lib/enums.mjs?v=49ea52bb', './lib/i18n.mjs?v=49ea52bb', './lib/ids.mjs?v=49ea52bb', './lib/migrate.mjs?v=49ea52bb', './lib/motion.mjs?v=49ea52bb', './lib/racket-db.mjs?v=49ea52bb', './lib/racket.mjs?v=49ea52bb', './lib/roster.mjs?v=49ea52bb', './lib/store.mjs?v=49ea52bb', './lib/three-ui.mjs?v=49ea52bb', './lib/three.mjs?v=49ea52bb', './lib/zip.mjs?v=49ea52bb', './lib/i18n/en.mjs?v=49ea52bb', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
+const SHELL = ['./', './index.html', './manifest.webmanifest', './lib/analysis.mjs?v=4462427b', './lib/annotate.mjs?v=4462427b', './lib/capture.mjs?v=4462427b', './lib/compare.mjs?v=4462427b', './lib/enums.mjs?v=4462427b', './lib/i18n.mjs?v=4462427b', './lib/ids.mjs?v=4462427b', './lib/migrate.mjs?v=4462427b', './lib/motion.mjs?v=4462427b', './lib/pick.mjs?v=4462427b', './lib/racket-db.mjs?v=4462427b', './lib/racket.mjs?v=4462427b', './lib/roster.mjs?v=4462427b', './lib/store.mjs?v=4462427b', './lib/three-ui.mjs?v=4462427b', './lib/three.mjs?v=4462427b', './lib/zip.mjs?v=4462427b', './lib/i18n/en.mjs?v=4462427b', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 const BIG = ['./lib/peerjs.min.js', './lib/vision_bundle.mjs'];
 const isAsset = p => /\/(models|wasm)\//.test(p) || /\/lib\/(peerjs\.min\.js|vision_bundle\.mjs)$/.test(p);
 const fresh = u => new Request(u, { cache: 'reload' });
