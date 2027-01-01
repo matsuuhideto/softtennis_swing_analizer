@@ -112,7 +112,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .cmpSeek{width:100%;margin:8px 0 2px}.cmpTime{font-variant-numeric:tabular-nums}
 .cmpTools button[aria-pressed=true]{background:var(--court);color:#fff}
 .cmpColors{display:inline-flex;gap:6px}.cmpColors button{width:36px;min-height:36px;height:36px;border-radius:50%;background:var(--c);border:2px solid var(--line)}.cmpColors button[aria-pressed=true]{outline:3px solid var(--court);outline-offset:2px;background:var(--c)}
-.bkRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}.bkRow button{min-height:44px}
+.bkRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}.bkRow button{min-height:44px}.bkRow label,.bkRow input,.bkRow select{max-width:100%}
 .fromSel{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:12px 0 0;padding:10px 14px;border-radius:14px;background:var(--card)}.fromSel label{display:flex;gap:6px;align-items:center;min-height:44px;font-weight:700}.fromSel .muted{flex-basis:100%;font-size:13px}
 .howto{border-radius:14px;padding:12px 16px;margin:12px 0 0;background:var(--card);border-left:6px solid #1f5fae}
 .dWarn{background:#3a2410;border-left:6px solid #e08a00;border-radius:10px;padding:10px 14px;margin:10px 0;display:grid;gap:6px;font-size:14px}.dWarn.crit{background:#3a1414;border-left-color:#e04848;margin:10px 16px}.dWarn p{margin:0}.howto.ok{border-left-color:#2e9d4f}.howto.warn{border-left-color:#e08a00}
@@ -246,10 +246,11 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;min-height:44px
 
   <h3 style="margin-top:30px">これまでの記録</h3>
   <div id="dataWarn" class="dWarn hide" aria-live="polite"></div>
-  <div class="bkRow"><label>選手で絞りこむ <select id="hPlayer"></select></label><button id="rsInBtn">選手名簿を読み込む（選手ノート）</button><input type="file" id="rsIn" accept="application/json,.json" hidden><span class="muted" id="rsMsg" aria-live="polite"></span></div>
+  <div class="bkRow"><label>選手で絞りこむ <select id="hPlayer"></select></label><label>種目で絞りこむ <select id="hShot"></select></label><button id="rsInBtn">選手名簿を読み込む（選手ノート）</button><input type="file" id="rsIn" accept="application/json,.json" hidden><span class="muted" id="rsMsg" aria-live="polite"></span></div>
   <p class="muted" id="playerNote">選手ノートの「スコアノート用の名簿」を読み込むと、解析する選手を名簿から選べます（自チームの選手だけ）。名簿が無いときは、あなた1人のチーム（1人チーム）の記録になります。1人チームは自動で作られます。</p>
   <div class="bkRow"><label>1人チームでの名前 <input id="selfName" maxlength="20" placeholder="自分" autocomplete="off"></label></div>
   <div class="bkRow hide" id="rsLink"><button id="rsLinkBtn"></button></div>
+  <p class="muted" id="hCap"></p>
   <div class="fig" style="height:150px"><canvas id="hChart"></canvas></div>
   <div class="scroll"><table id="hTable"></table></div>
   <p class="muted" id="hNone">まだ記録がありません。</p>
@@ -259,6 +260,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;min-height:44px
   <h3 style="margin-top:30px">判定精度（あなたの判定との一致）</h3>
   <p class="muted">各解析画面の「あなたの判定（検証）」で保存した○×と、アプリの判定を比べています。一致率が低い項目は「提案の目安」を適用すると、あなたの判定に近づきます。データは種目ごとに分けて集計します。</p>
   <p class="muted" id="aNone">まだ判定データがありません。</p>
+  <p class="muted" id="aOld"></p>
   <div id="aSum"></div>
   <div class="scroll"><table id="aTable"></table></div>
   <div class="addrow"><button id="aExport" class="dl">検証データを保存（CSV）</button><button id="aReset">調整した目安を初期値に戻す</button><button id="aClear">この種目の検証データを消去</button></div>
@@ -270,36 +272,39 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;min-height:44px
   <p class="muted" id="annMsg" aria-live="polite"></p>
 
   <h3 style="margin-top:30px">解析品質ログ（ヒヤリハット）</h3>
-  <p class="muted">撮影条件や自動検出のつまずきを記録しています。同じ種類が3回以上続いたら、撮影手順を見直すサインです。</p>
+  <p class="muted">撮影条件や自動検出のつまずきを記録しています。同じ位置から撮った別々の動画で、同じ種類が3本続いたら、撮影手順を見直すサインです。</p>
   <ul class="fb qa" id="qLog"></ul>
+  <div class="addrow"><button id="qClear" class="hide">品質ログを消去</button></div>
 </section>
 <style>
 .pdca{display:grid;gap:14px;background:var(--card);border-radius:14px;padding:16px}
 .pdca label{display:grid;gap:6px}
 .pdca textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
 .up{color:var(--ok);font-weight:700}.down{color:var(--bad);font-weight:700}
+.toast{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:40;display:flex;justify-content:center;padding:0 16px;pointer-events:none}.toast a{pointer-events:auto;background:#0f1e33;color:#fff;border:2px solid var(--ball);border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 footer{padding:24px 0 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 </style>
+<div id="toast" class="toast hide" role="status"><a href="#front"></a></div>
 </main>
 <footer>
-  <p class="langRow hide"><label>言語 / Language <select id="langSel"></select></label></p><div class="wrap">姿勢推定：Google MediaPipe Pose Landmarker（端末内で実行）。2D映像からの推定のため、回旋角などは目安です。記録はこのブラウザ内にだけ保存されます。</div></footer>
+  <div class="wrap"><p class="langRow hide"><label>言語 / Language <select id="langSel"></select></label></p>姿勢推定：Google MediaPipe Pose Landmarker（端末内で実行）。2D映像からの推定のため、回旋角などは目安です。記録はこのブラウザ内にだけ保存されます。</div></footer>
 
 <script type="module">
-import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=8a51539a';
-import * as A from './lib/analysis.mjs?v=8a51539a';
-import { Store, LSK } from './lib/store.mjs?v=8a51539a';
-import { newId, ymd } from './lib/ids.mjs?v=8a51539a';
-import { overallScore } from './lib/migrate.mjs?v=8a51539a';
-import { SHOT_CODE, label } from './lib/enums.mjs?v=8a51539a';
-import { parseRoster } from './lib/roster.mjs?v=8a51539a';
+import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=49ea52bb';
+import * as A from './lib/analysis.mjs?v=49ea52bb';
+import { Store, LSK } from './lib/store.mjs?v=49ea52bb';
+import { newId, ymd } from './lib/ids.mjs?v=49ea52bb';
+import { overallScore } from './lib/migrate.mjs?v=49ea52bb';
+import { SHOT_CODE, label } from './lib/enums.mjs?v=49ea52bb';
+import { parseRoster } from './lib/roster.mjs?v=49ea52bb';
 // 静的なHTMLの文言（<template> の中も含む）を、選んだ言語に訳す（日本語のときは何もしない）
 translateDom(document);
-import { initCapture } from './lib/capture.mjs?v=8a51539a';
-import * as M from './lib/motion.mjs?v=8a51539a';
-import { initAnnotate } from './lib/annotate.mjs?v=8a51539a';
-import { initCompare } from './lib/compare.mjs?v=8a51539a';
-import { initRacket, loadRacket } from './lib/racket.mjs?v=8a51539a';
-import { initThree } from './lib/three-ui.mjs?v=8a51539a';
+import { initCapture } from './lib/capture.mjs?v=49ea52bb';
+import * as M from './lib/motion.mjs?v=49ea52bb';
+import { initAnnotate } from './lib/annotate.mjs?v=49ea52bb';
+import { initCompare } from './lib/compare.mjs?v=49ea52bb';
+import { initRacket, loadRacket } from './lib/racket.mjs?v=49ea52bb';
+import { initThree } from './lib/three-ui.mjs?v=49ea52bb';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -361,7 +366,8 @@ const STROKE_GUIDE = {
 };
 const STROKE_BACK_GUIDE = [$t('選手の背中側（打球方向の反対側）から、打球方向に向けて撮影'), $t('真後ろから15〜30°ほどずらすと、打点とラケットが体に隠れにくくなります'), $t('三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける')];
 const GUIDES = { fore: STROKE_GUIDE, back: STROKE_GUIDE, serveO: SERVE_GUIDE, serveC: SERVE_GUIDE };
-const guideFor = view => view === 'front' && strokeBack() ? STROKE_BACK_GUIDE : GUIDES[st.shot][view];
+// フォアを正面から撮るときは、外す側で、打球の瞬間の正確さが変わる（v2.5.0。lib/analysis.mjs の shiftOf）
+const guideFor = view => view !== 'front' || st.shot.startsWith('serve') ? GUIDES[st.shot][view] : strokeBack() ? STROKE_BACK_GUIDE : st.shot === 'fore' ? [...STROKE_GUIDE.front, $t('外すときは、選手の利き手の側（右利きなら、向かって左）へ外すと、打球の瞬間を正確に見つけやすくなります')] : STROKE_GUIDE.front;
 const courtSvg = view => {
   const serve = st.shot.startsWith('serve');
   const cam = (x, y, on, lab) => `<g opacity="${on ? 1 : .35}"><rect x="${x - 13}" y="${y - 9}" width="26" height="18" rx="4" fill="${on ? '#d8f20a' : '#fff'}" stroke="#0f1e33" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="5" fill="#0f1e33"/><text x="${x}" y="${y + 26}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${lab}</text></g>`;
@@ -417,7 +423,6 @@ function drawSkel(ctx, lm, W, H, scale = 1, balls) {
   ctx.beginPath(); ctx.moveTo(ex - 60 * scale, ey); ctx.lineTo(ex + 60 * scale, ey); ctx.stroke(); ctx.setLineDash([]);
 }
 const cssColor = n => { const e = document.createElement('i'); e.style.color = `var(${n})`; e.style.display = 'none'; document.body.append(e); const c = getComputedStyle(e).color; e.remove(); return c; };
-const nearest = (frames, t) => { let lo = 0, hi = frames.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; frames[m].t < t ? lo = m + 1 : hi = m; } if (lo > 0 && Math.abs(frames[lo - 1].t - t) < Math.abs(frames[lo].t - t)) lo--; return lo; };
 
 // ---------- 動画の読み込み（ファイル選択・アプリ内撮影・子機から受信） ----------
 // 画面をつけたままにする（解析・書き出しの途中で画面が消えると止まるため）。返り値：やめる関数
@@ -429,14 +434,25 @@ function stayAwake() {
   document.addEventListener('visibilitychange', get); get();
   return () => { on = false; document.removeEventListener('visibilitychange', get); try { lock?.release(); } catch (e) {} };
 }
-// 解析中は、動画の位置を動かす操作を止める（動かすと、違うコマを解析してしまう）
-function setBusy(V, on) {
-  $('.go', V.root).disabled = on; $('.prog', V.root).classList.toggle('hide', !on);
-  $('.ctrl', V.root).querySelectorAll('button:not([data-a=skel])').forEach(b => { b.disabled = on; }); $('.result', V.root).inert = on;
+// 解析中・書き出し中は、動画の位置を動かす操作を止める（動かすと、違うコマを解析・録画してしまう）
+function paintBusy(V) {
+  const run = !!V.run, rec = !!V.rec, body = $('.resBody', V.root), b = $('.rec', V.root);
+  $('.go', V.root).disabled = run || rec; $('.prog', V.root).classList.toggle('hide', !run);
+  $('.ctrl', V.root).querySelectorAll('button:not([data-a=skel])').forEach(x => { x.disabled = run || rec; });
+  $('.result', V.root).inert = run; if (body) body.inert = rec;
+  if (b) b.textContent = rec ? $t('書き出しをやめる') : $t('骨格つき動画を保存');
 }
+// 動画ごとのデータを空にする。raw：調べたコマ（動画に本当にあるコマだけ）、fine：細かく見た範囲（null＝全体）、seen：粗く見たときに見つけた打球らしい動きの数、cam0：最初のコマ（カメラの揺れの基準）、
+// touch：打球の位置・数を手で直したか、marks：あなたの判定（打球の時刻ごと）、pics：球の画像（コマの時刻ごと）、keepT：画像を作る間に控えておく元の位置、mt：画面に出ているコマの時刻
+function resetData(V) {
+  if (V.rec) { V.rec.end('gone'); V.rec = null; } // 書き出しの途中なら、やめる
+  Object.assign(V, { raw: null, res: null, fine: null, seen: 0, cam0: null, cache: {}, touch: false, again: 0, marks: [], pics: new Map(), picJob: null, picP: null, keepT: null, mt: null, rk3: null, recText: '' });
+}
+// 動画を見分ける印（名前と大きさから作る短い文字）。同じ動画を解析し直したとき、判定や品質ログを二重に残さないため。動画の中身は読まない
+const vidOf = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8, '0'); };
 // 1つの向きの動画と結果を閉じる
 function clearView(V) {
-  V.run = null; setBusy(V, false); V.res = null; V.raw = null; V.thumbs = []; V.marks = {}; V.rk3 = null; V.note = '';
+  V.run = null; resetData(V); paintBusy(V); V.note = '';
   const box = $('.result', V.root); box.innerHTML = ''; box.classList.add('hide');
   if (V.url) { URL.revokeObjectURL(V.url); V.url = null; }
   V.video.removeAttribute('src'); V.video.load(); $('.stagebox', V.root).classList.add('hide');
@@ -452,7 +468,7 @@ function nextRecord() {
 }
 function loadFile(V, blob, name, meta) {
   const root = V.root;
-  V.run = null; setBusy(V, false); V.note = '';
+  V.run = null; V.note = '';
   // 保存した解析に入っていた向きの動画を替える＝次の解析の始まり。もう一方に残っている保存済みの動画が、次の記録に混ざらないように閉じる（v2.4.0）
   if (SAVED && SAVED[V.view]) {
     const O = st.v[V.view === 'front' ? 'side' : 'front'];
@@ -460,9 +476,9 @@ function loadFile(V, blob, name, meta) {
     nextRecord();
   }
   if (V.url) URL.revokeObjectURL(V.url);
-  V.url = URL.createObjectURL(blob); V.name = name; V.raw = null; V.res = null; V.marks = {}; V.rk3 = null; THR && THR.reset(); V.sync = meta && meta.syncId ? meta : null; V.metaDur = meta && Number.isFinite(meta.dur) && meta.dur > 0 ? meta.dur : NaN;
+  V.url = URL.createObjectURL(blob); V.name = name; V.vid = vidOf(`${name}|${blob.size}`); resetData(V); paintBusy(V); THR && THR.reset(); V.sync = meta && meta.syncId ? meta : null; V.metaDur = meta && Number.isFinite(meta.dur) && meta.dur > 0 ? meta.dur : NaN;
   $('.result', root).classList.add('hide'); $('.result', root).innerHTML = '';
-  V.video.src = V.url; V.video.playbackRate = 0.5;
+  V.video.shown = null; V.video.defaultPlaybackRate = V.rate; V.video.src = V.url; V.video.playbackRate = V.rate; paintRate(V); // 選んだ速さは、別の動画を読み込んでもそのまま
   $('.pl', root).textContent = $t('別の動画を選ぶ（{$0}）', name);
   paintHowto();
   V.status($t('動画を読み込み中…'));
@@ -518,7 +534,7 @@ function paintTabs() {
 function buildView(view) {
   const root = $('#v-' + view), tpl = $('#tplView').content.cloneNode(true);
   root.append(tpl);
-  const V = st.v[view] = { view, root, video: $('video', root), canvas: $('canvas', root), skel: true, raw: null, res: null, thumbs: [] };
+  const V = st.v[view] = { view, root, video: $('video', root), canvas: $('canvas', root), skel: true, rate: 0.5, run: null, rec: null }; resetData(V);
   paintLabels(V);
   const status = t => { $('.status', root).textContent = t; };
   V.status = status;
@@ -532,7 +548,7 @@ function buildView(view) {
     for (const W of Object.values(st.v)) paintLabels(W);
     paintTabs();
     const F = st.v.front;
-    if (F && F.res) { recompute(F, F.res.impacts.slice(), F.res.excl.slice()); F.status($t("撮影位置を「{$0}」にして判定し直しました。", VN.front)); }
+    if (F && F.res) { rejudge(F); F.status($t("撮影位置を「{$0}」にして判定し直しました。", VN.front)); }
   }); });
   if (IN_ARTIFACT || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('.camBtn', root).disabled = true; const cn = $('.camNote', root); cn.textContent = joinS(camWhy(), $t('ここでは撮影済みの動画を選んでください。')); cn.classList.remove('hide'); }
   V.video.addEventListener('loadedmetadata', async () => {
@@ -551,37 +567,63 @@ function buildView(view) {
     status($t("長さ {$0}秒・{$1}×{$2}。準備ができたら解析してください。", V.dur.toFixed(1), V.W, V.H));
   });
   V.video.addEventListener('error', () => status($t('この動画は読み込めませんでした。MP4またはMOV形式でお試しください。')));
-  const ctx = V.canvas.getContext('2d');
-  const loop = () => {
-    ctx.clearRect(0, 0, V.W || 1, V.H || 1);
-    if (V.skel && V.res) { const fr = V.res.drawFrames; const f0 = fr[nearest(fr, V.video.currentTime)]; drawSkel(ctx, f0.lm, V.W, V.H, Math.max(V.W, V.H) / 1280, f0.ball); }
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
-  const step = () => 1 / (st.mode === 'fine' ? 60 : 30);
-  $('.ctrl', root).addEventListener('click', e => {
+  const ctx = V.canvas.getContext('2d'), v = V.video;
+  // 重ねる骨格：映像か結果が変わったときだけ描く（止まっている間は何もしない。前は、何もしていなくても1秒に約120回描いていた）
+  let raf = 0, last;
+  const paint = () => {
+    raf = 0; const f = V.skel && V.res ? A.shownFrame(V.res.drawFrames, shownT(V)) : null;
+    if (f !== last) { last = f; ctx.clearRect(0, 0, V.canvas.width, V.canvas.height); if (f) drawSkel(ctx, f.lm, V.W, V.H, Math.max(V.W, V.H) / 1280, f.ball); }
+    if (!v.paused && !v.ended) later();
+  }, later = () => { if (!raf) raf = requestAnimationFrame(paint); };
+  V.paint = () => { last = undefined; later(); };
+  for (const e of ['play', 'pause', 'seeked', 'loadeddata']) v.addEventListener(e, later);
+  v.addEventListener('seeking', () => { V.mt = null; });
+  if (v.requestVideoFrameCallback) { const on = (_, m) => { v.shown = m.mediaTime; V.mt = v.seeking ? null : m.mediaTime; later(); v.requestVideoFrameCallback(on); }; v.requestVideoFrameCallback(on); }
+  $('.ctrl', root).addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    const v = V.video, a = b.dataset.a;
-    if (a === 'play') { if (v.paused) { v.play().catch(() => {}); } else v.pause(); }
-    if (a === 'prev') { v.pause(); v.currentTime = Math.max(0, v.currentTime - step()); }
-    if (a === 'next') { v.pause(); v.currentTime = Math.min(v.duration, v.currentTime + step()); }
-    if (a === 'rate') { const r = { 0.25: 0.5, 0.5: 1, 1: 0.25 }[v.playbackRate] || 0.5; v.playbackRate = r; b.textContent = $t("速度 {$0}×", r); }
-    if (a === 'skel') { V.skel = !V.skel; b.setAttribute('aria-pressed', V.skel); b.textContent = V.skel ? $t('骨格 表示中') : $t('骨格 非表示'); }
+    const a = b.dataset.a;
+    if (a === 'play') { if (!v.paused) v.pause(); else { const t = V.keepT; V.picJob = V.keepT = null; if (t != null) await seek(v, t, true); v.play().catch(() => {}); } }
+    if (a === 'prev') { v.pause(); stepFrame(V, -1); }
+    if (a === 'next') { v.pause(); stepFrame(V, 1); }
+    if (a === 'rate') { v.playbackRate = V.rate = { 0.25: 0.5, 0.5: 1, 1: 0.25 }[V.rate] || 0.5; paintRate(V); }
+    if (a === 'skel') { V.skel = !V.skel; b.setAttribute('aria-pressed', V.skel); b.textContent = V.skel ? $t('骨格 表示中') : $t('骨格 非表示'); V.paint(); }
   });
-  V.video.addEventListener('play', () => { $('[data-a=play]', root).textContent = $t('一時停止'); });
-  V.video.addEventListener('pause', () => { $('[data-a=play]', root).textContent = $t('再生'); });
+  v.addEventListener('play', () => { $('[data-a=play]', root).textContent = $t('一時停止'); });
+  v.addEventListener('pause', () => { $('[data-a=play]', root).textContent = $t('再生'); fillPics(V); });
   $('.go', root).addEventListener('click', () => runAnalysis(V));
+}
+const paintRate = V => { $('[data-a=rate]', V.root).textContent = $t("速度 {$0}×", V.rate); };
+// 画面に出ているコマの時刻（ブラウザが教えてくれるときは本当の時刻）
+const shownT = V => V.mt != null && !V.video.seeking && Math.abs(V.mt - V.video.currentTime) < 0.15 ? V.mt : frameOf(V, V.video.currentTime);
+// 動画の位置が c のときに映っているコマの時刻（解析したコマが近くに無ければ、c のまま）
+const frameOf = (V, c) => { const F = V.res && V.res.frames, f = F && F[A.shownIdx(F, c, 0.0005)]; return f && f.t <= c + 0.0005 && c - f.t < 0.05 ? f.t : c; };
+// いま見ている位置。球の画像を作っている間は動画の位置を借りているので、借りる前の位置
+const nowT = V => V.keepT != null ? frameOf(V, V.keepT) : shownT(V);
+// あとで動画をそのまま戻すための位置（コマの時刻に直さない。切れ目ちょうどへ戻すと、1つ前のコマが出ることがある）
+const posOf = V => V.keepT ?? V.video.currentTime;
+// 利用者の操作で動画の位置を動かす（作りかけの画像は、そのあとで続きを作る）
+async function goTo(V, t) { if (V.run || V.rec) return; V.picJob = V.keepT = V.mt = null; await seek(V.video, t); fillPics(V); }
+// 1コマ動かす：解析したあとは、解析したコマからとなりのコマへ（必ず1コマ進む）。解析の前と、粗く見た所は、決まった間隔で
+function stepFrame(V, d) {
+  const R = V.res, t = nowT(V);
+  if (R) { const k = A.shownIdx(R.frames, t), a = R.times[k], b = R.times[k + d]; if (b != null && Math.abs(b - a) < 0.06 && Math.abs(t - a) < 0.06) return goTo(V, b); }
+  const now = V.keepT ?? Math.max(V.video.currentTime, (V.mt ?? -1) + SEEK_IN), end = Number.isFinite(V.video.duration) ? V.video.duration - 0.01 : Infinity;
+  return goTo(V, Math.max(0, Math.min(end, now + d / (st.mode === 'fine' ? 60 : 30))) - SEEK_IN);
 }
 
 // 1コマごとの画像処理：カメラの揺れの推定（手持ち撮影の補正用）と、白いボールの検出（参考）
 // ボールは「白くて、前のコマから動いている小さな塊」。揺れの分だけ前のコマをずらしてから比べるので、手持ちでも背景を誤検出しにくい
 const bc = document.createElement('canvas'), bx = bc.getContext('2d', { willReadFrequently: true });
 let prevGray = null, refGray = null, camCum = [0, 0, 0], camR = null;
-function scanFrame(v, W, H, lm, wantBall) {
+// 小さくした画像の大きさを、動画に合わせる（大きさが変わったら、前の画像とは比べられないので忘れる）
+function graySize(W, H) {
   const sc = 320 / Math.max(W, H), w = Math.round(W * sc), h = Math.round(H * sc);
   if (bc.width !== w || bc.height !== h) { bc.width = w; bc.height = h; prevGray = null; refGray = null; }
-  bx.drawImage(v, 0, 0, w, h);
-  const d = bx.getImageData(0, 0, w, h).data, gray = M.toGray(d, w, h), pg = prevGray;
+}
+// いま映っているコマを、小さくして読み取る
+function grabFrame(v, W, H) { graySize(W, H); bx.drawImage(v, 0, 0, bc.width, bc.height); return bx.getImageData(0, 0, bc.width, bc.height).data; }
+function scanFrame(v, W, H, lm, wantBall, d = grabFrame(v, W, H)) {
+  const w = bc.width, h = bc.height, gray = M.toGray(d, w, h), pg = prevGray;
   let sh = { dx: 0, dy: 0, n: 0 };
   if (pg) sh = M.estimateShift(pg, gray, w, h, M.personMask(lm, w, h), 12);
   // カメラの向きは、最初のコマと直接比べて求める（足し合わせると誤差がたまるため）。比べられないときだけ足し合わせる
@@ -624,177 +666,230 @@ function scanFrame(v, W, H, lm, wantBall) {
 // 互換用（テスト）
 const findBalls = (v, W, H) => scanFrame(v, W, H, null, true).ball;
 
-function seek(v, t) {
+// 動画の位置を動かす。コマの切れ目ちょうどの時刻を指定すると、端数の丸めで1つ前のコマが出ることがあるので、0.002秒だけ後ろへ動かす
+// （前は、30コマ/秒の動画で約3分の1のコマが、前のコマと同じ・次のコマが抜ける、になっていた）。exact：控えておいた位置へ、そのまま戻すとき。返り値：時間切れなら true
+// Safari（iPhone・iPad は、どのブラウザーも同じ仕組み）は、移動が終わった合図のすぐあとに、まだ前のコマが映っていることがある（100コマに5〜10コマ）。コマが画面に出た知らせを待ってから使う
+const SEEK_IN = 0.002, DRAWN = !!navigator.userAgentData; // DRAWN：合図の時点で、新しいコマが映っているブラウザー（Chrome・Edge）
+function move(v, x) {
   return new Promise(res => {
-    let done = false; const fin = late => { if (!done) { done = true; v.removeEventListener('seeked', ok); res(!!late); } }, ok = () => fin(false);
-    v.addEventListener('seeked', ok); v.currentTime = t; setTimeout(() => fin(true), 3000);
+    let done = false; const fin = late => { if (!done) { done = true; clearTimeout(tm); v.removeEventListener('seeked', ok); res(!!late); } }, ok = () => fin(false), tm = setTimeout(() => fin(true), 3000);
+    v.addEventListener('seeked', ok); v.currentTime = Math.max(0, Number.isFinite(v.duration) ? Math.min(x, v.duration) : x);
   });
 }
+// 時刻 t に動かすコマが、画面に出るのを待つ用意（動かす前に呼ぶ）。old：いま映っているコマの時刻、lo：これより前のコマの知らせは使わない。返り値：待つ関数（lim：待つ長さの上限ミリ秒、end：これで最後。そのコマの本当の時刻を返す。知らせが来なければ null）
+// Safari は、前のコマの知らせを、遅れて（または、もう一度）送ってくることがある。それは、動かしたコマの知らせではないので使わない（先へ動かすときは、いま映っているコマまでの知らせを、どれも使わない）
+function frameAt(v, t, old = v.shown, lo = t - 0.3) {
+  let m = null, got, over = false; const can = !!v.requestVideoFrameCallback, came = new Promise(r => { got = r; });
+  const stale = x => !DRAWN && old != null && (t > old ? x <= old + 0.003 : Math.abs(x - old) < 0.003);
+  const ask = () => v.requestVideoFrameCallback((_, { mediaTime: x }) => { if (x <= t + 0.006 && x > lo && !stale(x)) { m = x; got(); } else if (!over) ask(); });
+  if (can) ask();
+  return async (lim, end) => { if (m == null && !over) await Promise.race([came, new Promise(r => setTimeout(r, can ? lim : Math.min(lim, 35)))]); over = over || !!end; return m; };
+}
+async function seek(v, t, exact) { const shown = exact || DRAWN ? null : frameAt(v, t), late = await move(v, exact ? t : t + SEEK_IN); if (shown) await shown(250, true); return late; }
+// 2枚の小さな画像が、まったく同じか（同じコマなら1画素も違わない。となりのコマとは、必ずどこかが違う）
+const samePx = (a, b) => { if (!a || !b || a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 
-// 解析：2段階（①粗く見てインパクトを探す → ②インパクトの前後だけ細かく解析）。
-// 見つかった球が球数の設定より少ないときは、全コマを細かく解析し直す
+// ---------- 解析 ----------
+// 長い動画は2段階：①粗く見て打球を探す → ②打球の前後だけ細かく調べる。短い動画（作業量が変わらないもの）は、はじめから全部を細かく調べる
+// コマの時刻は、ブラウザが教えてくれる本当の時刻を使う。同じコマは2回調べない。調べていないコマを、計算で作って足すこともしない
 // 2つの向きを同時に解析すると、カメラの揺れの計算などが混ざるので、押した順に1つずつ行う（v2.4.0）
 let runTail = Promise.resolve(), running = 0;
 const CANCEL = { cancel: true }; // 解析中に別の動画・種目に替えた
-function runAnalysis(V) {
-  const id = V.run = {}; setBusy(V, true); $('.prog i', V.root).style.width = '0%';
+const SEEKFAIL = { seekFail: true }; // コマ移動に応答しない動画
+function queue(V, work) {
+  const id = V.run = {}; V.picJob = V.keepT = null; paintBusy(V); $('.prog i', V.root).style.width = '0%';
   if (running) V.status($t('もう一方の動画の解析が終わりしだい、続けて始めます…'));
   running++;
-  runTail = runTail.then(() => V.run === id ? analyze(V, id) : null).catch(e => console.error(e)).then(() => { running--; });
-  return runTail;
+  const p = runTail.then(() => V.run === id ? work(V, id) : null).catch(e => console.error(e)).then(r => { running--; return r; });
+  runTail = p; return p;
 }
-async function analyze(V, id) {
-  const bar = $('.prog i', V.root), sleepOk = stayAwake(), alive = () => { if (V.run !== id) throw CANCEL; };
-  try {
-    const lm = await getLandmarker(V.status); alive();
-    const v = V.video; v.pause();
-    try { await v.play(); v.pause(); } catch (e) {}
-    const fine = 1 / (st.mode === 'fine' ? 60 : 30), wantBall = V.view === 'side' || st.shot.startsWith('serve');
-    let dur = Number.isFinite(V.dur) ? V.dur : (Number.isFinite(v.duration) ? v.duration : NaN);
-    let nF = Number.isFinite(dur) ? Math.floor((dur - 0.01) / fine) + 1 : 0; // 細かい解析のコマ数（全体）
-    V.status($t('解析中… 0%（最初のコマを準備しています）'));
-    prevGray = null; refGray = null; camCum = [0, 0, 0]; camR = null;
-    const t0 = performance.now();
-    // 1コマ解析
-    const one = (t, ball) => {
-      tsClock += Math.round(fine * 1000) || 1;
-      let r = null; try { r = lm.detectForVideo(v, tsClock); } catch (e) {}
-      const p = r && r.landmarks && r.landmarks[0];
-      const lmA = p ? p.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)]) : null;
-      let sc = { ball: [], cam: [0, 0] };
-      try { sc = scanFrame(v, V.W, V.H, lmA, ball); } catch (e) {}
-      return { t, lm: lmA, ball: sc.ball, cam: sc.cam };
+const runAnalysis = V => queue(V, analyze);
+const COARSE = 0.1; // 粗く見るときの間隔（秒）
+// 打球の前後で細かく調べる範囲（秒）：判定に使う範囲（構え〜フィニッシュ）＋打球の時刻の見当ちがいの余裕
+const padOf = () => [(A.SHOTS[st.shot].pre || 1.2) + 0.5, 1.0];
+// 範囲 [[始め, 終わり], …] の足し算・引き算・長さの合計
+const joinR = L => { const r = []; for (const [a, b] of L.filter(x => x[1] > x[0]).sort((p, q) => p[0] - q[0])) { const e = r[r.length - 1]; if (e && a <= e[1] + 0.15) e[1] = Math.max(e[1], b); else r.push([a, b]); } return r; };
+const lessR = (L, M) => { let r = L; for (const [a, b] of M) r = r.flatMap(([x, y]) => b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(q => q[1] - q[0] > 0.02)); return r; };
+const sumR = L => L.reduce((s, [a, b]) => s + b - a, 0);
+const ms = t => Math.round(t * 1000);
+// 細かく調べた範囲のコマを入れかえる
+function mixRaw(raw, F, R) { const m = new Map(); for (const f of raw) if (!R.some(([a, b]) => f.t >= a && f.t <= b)) m.set(ms(f.t), f); for (const f of F) m.set(ms(f.t), f); return [...m.values()].sort((p, q) => p.t - q.t); }
+const idxNear = (F, t) => { const k = A.shownIdx(F, t); return F[k + 1] && Math.abs(F[k + 1].t - t) < Math.abs(F[k].t - t) ? k + 1 : k; };
+
+// 動画のコマを1つずつ調べる道具（骨格・カメラの揺れ・ボール）。途中で別の動画・種目に替えたら CANCEL で止まる
+async function scanner(V, id) {
+  const bar = $('.prog i', V.root), alive = () => { if (V.run !== id) throw CANCEL; }, lm = await getLandmarker(V.status); alive();
+  const v = V.video, fine = 1 / (st.mode === 'fine' ? 60 : 30), ball = V.view === 'side' || st.shot.startsWith('serve');
+  v.pause(); try { await v.play(); v.pause(); } catch (e) {}
+  if (!DRAWN) await seek(v, 0.3); // Safari は、読みこんだ直後のはじめの移動で、画面が変わらないことがある。先に1回動かしておく
+  V.status($t('解析中… 0%（最初のコマを準備しています）'));
+  const t0 = performance.now(), P = { done: 0, total: 1 };
+  let prevT = null, lateN = 0, miss = 0, gap = fine, D = [], known1 = false, even = false, hid = hideAt, lag = 60, cur = null, sure = false, rep = 0; // D・known1・even：コマの間隔を調べるための値、もう分かったか、そろっているか。lag：コマが画面に出た知らせの遅れ（ミリ秒）。cur：いま映っているコマ（最後に調べたコマ）の時刻。sure：それが、ブラウザーの教えてくれた本当の時刻か。rep：コマが変わらないことが、続けて何回あったか
+  // 1コマを調べる。t：そのコマの時刻。AI に渡す時計は、本当の時間の差だけ進める（動きのならし方が、コマの間隔に合うように）
+  // カメラの揺れとボールの計算（rest）は、次のコマへ動かしている間に行う（待ち時間を使うので、その分早く終わる）
+  let rest = null, last = null; const flush = () => { const g = rest; rest = null; if (g) g(); }; // last：最後に調べたコマの小さな画像
+  const one = (t, withBall) => {
+    flush(); const d = prevT == null ? 9 : t - prevT; tsClock += d > 0 && d < 0.5 ? Math.max(1, ms(d)) : 1000; prevT = t;
+    let r = null; try { r = lm.detectForVideo(v, tsClock); } catch (e) {}
+    const p = r && r.landmarks && r.landmarks[0], w = r && r.worldLandmarks && r.worldLandmarks[0], lmA = p ? p.map(q => [+q.x.toFixed(4), +q.y.toFixed(4), +(q.visibility ?? 1).toFixed(2)]) : null;
+    const f = { t, lm: lmA, ball: [], cam: [0, 0] }; if (lmA && w) f.s = A.scaleOf(lmA, w.map(q => [q.x, q.y, q.z]), V.W, V.H); // s：1コマの大きさ（カメラに近づいた分を除くのに使う）
+    let px = null; try { px = last = grabFrame(v, V.W, V.H); } catch (e) {}
+    rest = () => { try { if (px) { const sc = scanFrame(v, V.W, V.H, lmA, withBall, px); f.ball = sc.ball; f.cam = sc.cam; } } catch (e) {} if (!V.cam0) V.cam0 = refGray; };
+    P.done++; return f;
+  };
+  // 範囲の始め：前のコマとの比較をやり直し、カメラの向きは、もう調べてある近くのコマから始める
+  const begin = (t, known) => {
+    flush(); graySize(V.W, V.H); prevGray = null; refGray = V.cam0; camR = null; prevT = null;
+    const c = known && known.length ? known[idxNear(known, t)].cam : null; camCum = c ? [c[0] * bc.width, c[1] * bc.height, c[2] || 0] : [0, 0, 0];
+  };
+  // 時刻 t に映っているコマへ動かす。返り値：そのコマの本当の時刻を待つ関数（時刻は、次に画面が描かれるときに分かる。分からないブラウザでは t のまま）
+  // 3回続けて応答がない動画は、コマ移動に対応していないとみなす。画面を閉じていた間の遅れは数えず、同じコマをもう一度読む。probe：コマの間隔が、まだ分かっていない
+  const go = async (t, probe) => {
+    alive(); if (hid !== hideAt) { hid = hideAt; miss = 0; }
+    if (!DRAWN && !last) try { last = grabFrame(v, V.W, V.H); } catch (e) {} // 最初のコマ：動かす前の画像と比べて、変わるのを待つ
+    const old = cur ?? v.shown, was = last, shown = !DRAWN || miss < 5 ? frameAt(v, t, old, rep ? old - 0.003 : undefined) : null;
+    const mv = move(v, t + SEEK_IN); if (!DRAWN) await new Promise(r => setTimeout(r)); flush(); // Safari は、いったん手を離さないと移動が始まらない
+    let late = await mv; if (late && performance.now() - hideAt < 6000) late = await move(v, t + SEEK_IN); alive();
+    if (late) { if (++lateN >= 3) throw SEEKFAIL; } else lateN = 0;
+    // Safari は、同じコマの中で動かしたときは知らせが来ない（映っているのは、前に調べたコマ）。まれに、新しいコマなのに知らせが来ないこともある。知らせが来ないときは、前に調べたコマの画像と比べて見分ける
+    const same = old != null && old <= t + 0.006 && (rep > 0 || old > t - 0.3); let fresh = false;
+    if (!DRAWN) {
+      const told = !!v.requestVideoFrameCallback, lim = rep > 1 ? 50 : !same ? 1000 : !told ? 120 : Math.min(400, Math.max(120, lag * 5)); // told：知らせがあるブラウザーか（iOS 15.3 以前などには無い。画像が変わったことだけで見分ける）
+      const wait = async () => {
+        const s = performance.now(); let m = await shown(Math.min(lim, same ? Math.max(50, lag * 2) : 250));
+        while (m == null && !fresh && performance.now() - s < lim) { try { fresh = !!last && !samePx(last, grabFrame(v, V.W, V.H)); } catch (e) {} if (!fresh) m = await shown(40); }
+        if (m != null) lag = Math.max(performance.now() - s, lag * 0.8); return m != null || fresh;
+      };
+      // 別のコマのはずなのに変わらない：動画の部品が忙しいと、まれに表示が抜ける。同じコマの中で動かしても出てこないので、別の所（back。ふつうは前のコマ）へ動かし、それが映ってから、もう一度動かす
+      // コマの間隔がそろっていない動画では、1.5コマ分進めても変わらないときだけ。続けて変わらないのは動画の終わりなので、くり返さず、長く待たない。知らせの無いブラウザーでは、back が映ったかを確かめられないので、大きく動かしたときだけ
+      const back = same ? old : t > 0.5 ? t - 0.4 : t + 0.4, far = !same || told && t - old > gap * (known1 && !even ? 1.4 : 0.9) && (!probe || fine > 0.02);
+      if (!await wait() && far && !late && rep < 2 && !document.hidden) { await move(v, back + SEEK_IN); await frameAt(v, back, null)(lim, true); await new Promise(r => setTimeout(r, 40)); await move(v, t + SEEK_IN); alive(); await wait(); }
+    }
+    return async () => {
+      const m = shown ? await shown(DRAWN ? 60 : 0, true) : null; alive(); sure = m != null; miss = sure ? 0 : miss + 1;
+      let again = !DRAWN && !document.hidden && same && !fresh; // 知らせが来ないとき：前に調べたコマのままか
+      if (!sure && DRAWN && same && was) try { again = samePx(was, grabFrame(v, V.W, V.H)); } catch (e) {} // Chrome も、別のタブを見ている間と、動画の終わりの動かない所では、知らせを出さない。前に調べたコマの画像（was）と比べる
+      cur = m ?? (again ? old : t); rep = old != null && Math.abs(cur - old) < 0.003 ? rep + 1 : 0; return cur;
     };
-    // コマ移動：3回続けて応答がない動画は、コマ移動に対応していないとみなして「再生しながら解析」に切り替える
-    let lateN = 0;
-    const SEEKFAIL = { seekFail: true };
-    // 画面を閉じていた間の遅れは数えず、同じコマをもう一度読む
-    const sk = async t => { alive(); let late = await seek(v, t); if (late && performance.now() - hideAt < 6000) late = await seek(v, t); alive(); if (late) { if (++lateN >= 3) throw SEEKFAIL; } else lateN = 0; };
-    // 再生しながら解析（長さが分からない・コマ移動できない動画のため。0.5倍速で再生して、表示されたコマを順に解析する）
-    const byPlayback = async () => {
-      prevGray = null; refGray = null; camCum = [0, 0, 0]; camR = null;
-      const got = [], tp0 = performance.now();
+  };
+  const tick = label => {
+    if (P.done % 5) return; const f = Math.min(1, P.done / P.total), el = (performance.now() - t0) / 1000;
+    bar.style.width = (f * 100).toFixed(1) + '%'; V.status($t("{$0}… {$1}%（残り約{$2}秒）", label, Math.round(f * 100), Math.max(1, Math.round(el / Math.max(f, .01) - el))));
+  };
+  return {
+    fine, P, alive, dur: Number.isFinite(V.dur) ? V.dur : Number.isFinite(v.duration) ? v.duration : NaN,
+    // 範囲 R のコマを、step 秒ごとに順に調べる。known：もう調べてあるコマ
+    async read(R, step, label, known) {
+      const out = [], isFine = step === fine; let dup = 0;
+      for (const [a, b] of R) {
+        begin(a, known); let prev = -1, t = a, real = false; // real：前のコマ（prev）が、本当の時刻か
+        while (t <= b) {
+          // 時刻が分かるのを待ってからAIに渡すと、1コマごとに待ち時間が増える。コマの間隔が分かったあとは、先にAIに渡す（同じコマが続く動画と Safari では、待ってから）
+          const when = await go(t, isFine && !known1), first = DRAWN && (!isFine || known1 && dup < 2); let f = first ? one(t, isFine && ball) : null; const m = await when(), w = isFine ? gap : step;
+          if (m > prev + 0.001) {
+            f = f || one(m, isFine && ball); f.t = m; out.push(f); tick(label);
+            // 動画のコマの間隔のほうが広いとき（30コマ/秒の動画を精密で、など）は、その間隔に合わせる（同じコマを2回読みに行かない）
+            if (isFine && prev >= 0 && !known1 && sure && real) {
+              D.push(m - prev); const L = D.slice().sort((p, q) => p - q), d = L[L.length >> 1]; even = L[L.length - 1] - L[0] < 0.002;
+              if (L.length >= 12 || L.length >= 5 && even) { known1 = true; if (d > fine * 1.05) { P.total = P.done + (P.total - P.done) * fine / d; gap = d; } }
+            }
+            prev = m; real = sure; t = (!even && t - m > w * 0.35 ? t : m) + (isFine ? gap : step); // 次は、いまのコマの時刻から1コマ分あと（コマの間隔がそろっていない動画では、目標の時刻から）
+          } else { if (f) dup++; t += rep > 4 ? step : step / 2; } // 同じコマだった：半コマ先を見る（動かない所が続くときは1コマずつ）
+        }
+      }
+      flush(); return out;
+    },
+    // 再生しながら調べる（長さが分からない・コマ移動できない動画のため。0.5倍速で再生し、コマを見のがすようなら遅くする）
+    async play(dur) {
+      V.cam0 = null; begin(0); const got = []; let rate = 0.5, lost = 0, seenN = 0;
       try { v.currentTime = 0; } catch (e) {}
-      await new Promise(r => setTimeout(r, 400));
-      v.muted = true; v.playbackRate = 0.5;
+      await new Promise(r => setTimeout(r, 400)); v.muted = true; v.playbackRate = rate;
       await new Promise(resolve => {
-        let lastT = -1, fin = false;
-        const end = () => { if (!fin) { fin = true; resolve(); } };
+        let lastT = -1, fin = false; const end = () => { if (!fin) { fin = true; resolve(); } };
+        const next = () => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(n => step(n, null));
         const step = (now, md) => {
           if (fin) return; if (V.run !== id) return end();
           const t = md && Number.isFinite(md.mediaTime) ? md.mediaTime : v.currentTime;
-          if (t > lastT + 1e-4) { got.push(one(t, wantBall)); lastT = t; }
-          const D = Number.isFinite(dur) ? dur : NaN, f = Number.isFinite(D) ? Math.min(1, t / D) : 0;
-          if (Number.isFinite(D)) bar.style.width = (f * 100).toFixed(1) + '%';
-          if (got.length % 5 === 0) V.status(Number.isFinite(D) ? $t("再生しながら解析中… {$0}%（この動画はコマ移動に対応していないため、通常より時間がかかります）", Math.round(f * 100)) : $t("再生しながら解析中… {$0}秒まで（この動画は長さの情報がないため、通常より時間がかかります）", t.toFixed(1)));
-          if (v.ended || (Number.isFinite(D) && t >= D - 0.03)) return end();
-          v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(n => step(n, null));
+          if (md && md.presentedFrames) { if (seenN && md.presentedFrames - seenN > 1 && ++lost >= 5 && rate > 0.15) { rate *= 0.6; lost = 0; v.playbackRate = rate; } seenN = md.presentedFrames; }
+          if (t > lastT + 1e-3) { got.push(one(t, ball)); flush(); lastT = t; }
+          const f = Number.isFinite(dur) ? Math.min(1, t / dur) : 0; if (f) bar.style.width = (f * 100).toFixed(1) + '%';
+          if (got.length % 5 === 0) V.status(Number.isFinite(dur) ? $t("再生しながら解析中… {$0}%（この動画はコマ移動に対応していないため、通常より時間がかかります）", Math.round(f * 100)) : $t("再生しながら解析中… {$0}秒まで（この動画は長さの情報がないため、通常より時間がかかります）", t.toFixed(1)));
+          if (v.ended || (Number.isFinite(dur) && t >= dur - 0.03)) return end();
+          next();
         };
-        v.addEventListener('ended', end, { once: true });
-        v.play().then(() => { v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(n => step(n, null)); }).catch(end);
+        v.addEventListener('ended', end, { once: true }); v.play().then(next).catch(end);
       });
-      v.pause(); v.playbackRate = 0.5; alive();
+      v.pause(); v.playbackRate = V.rate; alive();
       if (!got.length) throw new Error($t('動画を再生できませんでした'));
-      // 細かい間隔（1/30秒など）にそろえる：前後のコマから直線で補う
-      const D = Number.isFinite(dur) ? dur : got[got.length - 1].t + fine;
-      if (!Number.isFinite(dur)) { dur = D; V.dur = D; }
-      nF = Math.floor((D - 0.01) / fine) + 1;
-      const out = []; let j = 0;
-      for (let i = 0; i < nF; i++) {
-        const t = i * fine;
-        while (j < got.length - 2 && got[j + 1].t <= t) j++;
-        const a = got[j], b = got[Math.min(got.length - 1, j + 1)], u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0;
-        const lmI = a.lm && b.lm ? a.lm.map((p, k) => [+(p[0] + (b.lm[k][0] - p[0]) * u).toFixed(4), +(p[1] + (b.lm[k][1] - p[1]) * u).toFixed(4), Math.min(p[2], b.lm[k][2])]) : (u < 0.5 ? a.lm : b.lm);
-        const near = Math.abs(a.t - t) <= Math.abs(b.t - t) ? a : b;
-        const cam = a.cam && b.cam && a.cam.length === b.cam.length ? a.cam.map((x, k) => +(x + (b.cam[k] - x) * u).toFixed(7)) : (near.cam || [0, 0]);
-        out.push({ t, lm: lmI, ball: Math.abs(near.t - t) <= fine ? near.ball : [], cam });
-      }
-      V.status($t("再生しながらの解析が終わりました（{$0}コマを解析、{$1}秒）。", got.length, Math.round((performance.now() - tp0) / 1000)));
-      return out;
-    };
-    // 進み具合（全体の作業量に対する割合で表示）
-    let done = 0, total = 1;
-    const tick = (label) => {
-      done++;
-      if (done % 5) return;
-      const f = Math.min(1, done / total), el = (performance.now() - t0) / 1000;
-      bar.style.width = (f * 100).toFixed(1) + '%';
-      V.status($t("{$0}… {$1}%（残り約{$2}秒）", label, Math.round(f * 100), Math.max(1, Math.round(el / Math.max(f, .01) - el))));
-    };
-    const fullFine = async (label) => {
-      prevGray = null; refGray = null; camCum = [0, 0, 0]; camR = null;
-      const raw = [];
-      for (let i = 0; i < nF; i++) { const t = i * fine; await sk(t); raw.push(one(t, wantBall)); tick(label); }
-      return raw;
-    };
-    let raw, how = '';
-    const coarse = 0.1, SH = A.SHOTS[st.shot], pre = (SH.pre || 1.2) + 0.5, post = 1.0; // 判定に使う範囲（構え〜フィニッシュ）＋インパクト位置の誤差の余裕
+      if (!Number.isFinite(dur)) V.dur = got[got.length - 1].t + fine;
+      return got;
+    },
+  };
+}
+const look = (V, raw) => A.analyzeView(V.view, raw, V.W, V.H, st.hand, st.expected, null, null, st.shot, 0, { fromBack: strokeBack() });
+async function analyze(V, id) {
+  const sleepOk = stayAwake(), t0 = performance.now();
+  try {
+    V.cam0 = null; const S = await scanner(V, id), dur = S.dur, { fine, P } = S, [pre, post] = padOf(), all = [[0, dur - 0.01]], nF = dur / fine;
+    let raw, how, ok = null, seen = 0;
     try {
-    if (!Number.isFinite(dur) || window.__forcePlay) { raw = await byPlayback(); how = 'play'; } // 長さが分からない動画は再生しながら（__forcePlay はテスト用）
-    else if (dur < 6 || window.__forceFull) { // 短い動画は最初から細かく（__forceFull はテスト用）
-      total = nF; raw = await fullFine($t('解析中')); how = 'full';
-    } else {
-      // ① 粗く（1秒に10コマ）
-      const nC = Math.floor((dur - 0.01) / coarse) + 1, C = [];
-      total = nC + nF * 0.6; // 目安（②の量はまだ分からない）
-      for (let i = 0; i < nC; i++) { const t = i * coarse; await sk(t); C.push(one(t, false)); tick($t('解析中（1/2：インパクトを探しています）')); }
-      const resC = A.analyzeView(V.view, C, V.W, V.H, st.hand, st.expected, null, null, st.shot, st.height, { fromBack: strokeBack() });
-      const T = resC.autoImpacts.map(k => resC.times[k]);
-      if (T.length < st.expected) {
-        total = done + nF; raw = await fullFine($t('解析中（見つかった球が少ないため、全コマを細かく解析しています）')); how = 'retry';
-      } else {
-        // ② インパクトの前後だけ細かく（重なる区間はまとめる）
-        const win = [];
-        for (const x of T.slice().sort((a, b) => a - b)) { const a = Math.max(0, x - pre), b = Math.min(dur, x + post); if (win.length && a <= win[win.length - 1][1]) win[win.length - 1][1] = Math.max(win[win.length - 1][1], b); else win.push([a, b]); }
-        const idx = new Set(); for (const [a, b] of win) for (let i = Math.ceil(a / fine); i * fine <= b && i < nF; i++) idx.add(i);
-        total = done + idx.size;
-        const fineMap = new Map(), order = [...idx].sort((a, b) => a - b);
-        let last = -2;
-        for (const i of order) {
-          const t = i * fine;
-          if (i !== last + 1) { // 区間の始め：前のコマとの比較をやり直し、カメラの向きは近くの粗いコマから始める
-            prevGray = null; const c = C[Math.min(C.length - 1, Math.round(t / coarse))];
-            if (c && c.cam && bc.width) { camCum = [c.cam[0] * bc.width, c.cam[1] * bc.height, c.cam[2] || 0]; }
-            tsClock += 1000;
-          }
-          await sk(t); fineMap.set(i, one(t, wantBall)); tick($t('解析中（2/2：インパクトの前後を詳しく解析しています）')); last = i;
+      if (!Number.isFinite(dur) || window.__forcePlay) { raw = await S.play(dur); how = 'play'; } // __forcePlay・__forceFull はテスト用
+      else if (dur < 6 || window.__forceFull || dur / COARSE + st.expected * (pre + post) / fine >= nF * 0.9) { P.total = nF; raw = await S.read(all, fine, $t('解析中')); how = 'full'; }
+      else {
+        // ① 粗く（1秒に10コマ）
+        P.total = dur / COARSE + st.expected * (pre + post) / fine;
+        raw = await S.read(all, COARSE, $t('解析中（1/2：インパクトを探しています）'));
+        let R = look(V, raw); seen = R.autoT.length + R.extra; ok = []; how = 'two';
+        // ② 打球の前後だけ細かく。次の候補（球数の設定より多い動き。球が足りないときは、弱い動きと、骨格が見えなかった所）は、動きの速さが分かるだけの短い範囲を調べる
+        // 粗く見ると速さが小さく出るので、どれが打球かは、細かく見た速さで決め直す。候補が打球に変わったら、次の回でその前後全体を調べる
+        for (let i = 0; i < 3; i++) {
+          const few = R.autoT.length < st.expected, x = [...R.autoT.map(t => [t - pre, t + post]), ...(few ? R.weakT : R.extraT).map(t => [t - 0.35, t + 0.35])];
+          if (few) for (const f of raw) if (!f.lm) x.push([f.t - 0.3, f.t + 0.3]);
+          let need = joinR(x.map(([a, b]) => [Math.max(0, a), Math.min(all[0][1], b)])); if (sumR(joinR([...ok, ...need])) > dur * 0.8) need = all;
+          need = lessR(need, ok); if (!need.length) break;
+          P.total = P.done + sumR(need) / fine;
+          raw = mixRaw(raw, await S.read(need, fine, $t('解析中（2/2：インパクトの前後を詳しく解析しています）'), raw), need); ok = joinR([...ok, ...need]); R = look(V, raw);
         }
-        // 細かい間隔にそろえる：区間の外は粗いコマを直線で補う（ボールは区間の中だけ）
-        const lerp = (a, b, u) => a + (b - a) * u;
-        raw = [];
-        for (let i = 0; i < nF; i++) {
-          if (fineMap.has(i)) { raw.push(fineMap.get(i)); continue; }
-          const t = i * fine, q = t / coarse, k0 = Math.min(C.length - 1, Math.floor(q)), k1 = Math.min(C.length - 1, k0 + 1), u = k1 > k0 ? q - k0 : 0, a = C[k0], b = C[k1];
-          const lmI = a.lm && b.lm ? a.lm.map((p, j) => [+lerp(p[0], b.lm[j][0], u).toFixed(4), +lerp(p[1], b.lm[j][1], u).toFixed(4), Math.min(p[2], b.lm[j][2])]) : (u < 0.5 ? a.lm : b.lm);
-          const cam = a.cam && b.cam && a.cam.length === b.cam.length ? a.cam.map((x, j) => +lerp(x, b.cam[j], u).toFixed(7)) : (a.cam || [0, 0]);
-          raw.push({ t, lm: lmI, ball: [], cam, coarse: true });
-        }
-        // 数を確かめるだけ（ここで結果を描くと、画像づくりが動画の位置を動かして、次の解析とぶつかる）
-        if (A.analyzeView(V.view, raw, V.W, V.H, st.hand, st.expected, null, null, st.shot, st.height, { fromBack: strokeBack() }).autoImpacts.length < st.expected) { total = done + nF; raw = await fullFine($t('解析中（見つかった球が少ないため、全コマを細かく解析しています）')); how = 'retry'; }
-        else how = `two:${Math.round((1 - (nC + idx.size) / nF) * 100)}`;
+        if (sumR(ok) > dur - 0.1) ok = null;
       }
-    }
     } catch (e) {
       if (e !== SEEKFAIL) throw e;
-      // コマ移動に応答しない動画：再生しながら解析し直す
       V.status($t('この動画はコマ移動に対応していないため、再生しながら解析します…'));
-      raw = await byPlayback(); how = 'play';
+      raw = await S.play(dur); how = 'play'; ok = null; seen = 0;
     }
-    alive(); V.run = null; setBusy(V, false); V.raw = raw;
+    S.alive(); V.run = null; paintBusy(V);
+    Object.assign(V, { raw, fine: ok, seen, cache: {}, again: 0 });
     recompute(V);
-    const inh = V.res.excl.filter(Boolean).length, PO = partnerOf(V);
-    const nImp = V.res.autoImpacts.length;
-    const note = how === 'play' ? $t('（この動画は長さの情報がない、またはコマ移動に対応していないため、再生しながら解析しました）') : how === 'retry' ? $t("（見つかった球が球数の設定より少なかったため、全コマを細かく解析し直しました{$0}）", nImp < st.expected ? $t("。それでも見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください", nImp) : '')
-      : how.startsWith('two:') ? $t("（2段階解析：インパクトの前後を細かく解析し、作業量を約{$0}%減らしました）", Math.max(0, +how.slice(4))) : '';
-    V.status(joinS($t("解析完了：{$0}コマ{$1}。所要時間 約{$2}秒。", raw.length, note, Math.round((performance.now() - t0) / 1000)), inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
+    const inh = V.res.excl.filter(Boolean).length, PO = partnerOf(V), nImp = V.res.autoT.length;
+    const note = how === 'play' ? $t('（この動画は長さの情報がない、またはコマ移動に対応していないため、再生しながら解析しました）') : how === 'two' && P.done < nF * 0.95 ? $t("（2段階解析：インパクトの前後を細かく解析し、作業量を約{$0}%減らしました）", Math.round((1 - P.done / nF) * 100)) : '';
+    V.status(joinS($t("解析完了：{$0}コマ{$1}。所要時間 約{$2}秒。", raw.length, note, Math.round((performance.now() - t0) / 1000)),
+      nImp < st.expected ? $t("見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください。", nImp) : '', inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
     logQuality(V);
-    location.hash = V.view; // そのまま結果へ
+    if (curTab() !== V.view) toast($t("「{$0}」の解析が終わりました。結果を見る", VN[V.view]), '#' + V.view); // 見ているタブからは移さない
   } catch (e) {
     if (e === CANCEL) return;
     console.error(e);
     V.status($t('解析に失敗しました：{$0}。ページを再読み込みして再度お試しください。', e && e.message ? e.message : e));
-  } finally { sleepOk(); if (V.run === id) { V.run = null; setBusy(V, false); } }
+  } finally { sleepOk(); if (V.run === id) { V.run = null; paintBusy(V); } }
 }
+// 粗くしか見ていない所の球か（判定に使う範囲が、細かく調べた範囲に入っていない）
+function isCoarse(V, t) { if (!V.fine) return false; const a = Math.max(0, t - (A.SHOTS[st.shot].pre || 1.2)), b = Math.min(V.dur - 0.02, t + 0.5); return !V.fine.some(([x, y]) => a >= x - 0.01 && b <= y + 0.01); }
+// 粗くしか見ていない所の球（手で足した球・球数を増やして出てきた球）は、その前後だけを細かく調べてから判定し直す
+const refine = (V, T) => queue(V, async (V, id) => {
+  const sleepOk = stayAwake(), back = posOf(V), [pre, post] = padOf();
+  try {
+    const S = await scanner(V, id), need = lessR(joinR(T.map(t => [Math.max(0, t - pre), Math.min(V.dur - 0.01, t + post)])), V.fine);
+    S.P.total = sumR(need) / S.fine; const F = await S.read(need, S.fine, $t('足した球の前後を詳しく解析中'), V.raw); S.alive();
+    const at = V.touch ? V.res.impacts.map(k => V.res.times[k]) : null, ex = V.res.excl.slice();
+    V.raw.splice(0, V.raw.length, ...mixRaw(V.raw, F, need)); // 同じ入れ物のまま入れかえる（保存した解析と同じ解析として扱うため）
+    V.fine = joinR([...V.fine, ...need]); V.cache = {}; V.run = null; paintBusy(V); V.keepT = back;
+    if (at) recompute(V, at.map(t => idxNear(V.raw, t)), ex); else rejudge(V);
+    V.status($t("足した球の前後を詳しく解析して、判定し直しました。")); return true;
+  } catch (e) {
+    if (e === CANCEL) return false;
+    console.error(e); V.fine = null; await seek(V.video, back, true); V.status($t('足した球の前後を詳しく解析できませんでした。この球の数値は、おおまかな目安です。')); return false;
+  } finally { sleepOk(); if (V.run === id) { V.run = null; paintBusy(V); } }
+});
 
 // 2台同時撮影：もう一方の向きで、同じ時刻のインパクト（同じ球）を探す
 function partnerOf(V) {
@@ -802,8 +897,8 @@ function partnerOf(V) {
   return O && O.res && V.sync && O.sync && V.sync.syncId === O.sync.syncId ? O : null;
 }
 function matchSwing(V, i, O) {
-  const T = V.res.times[V.res.impacts[i]] + V.sync.syncT0; let j = -1, d = 0.4;
-  O.res.impacts.forEach((k, jj) => { const e = Math.abs(O.res.times[k] + O.sync.syncT0 - T); if (e < d) { d = e; j = jj; } });
+  const T = V.res.impT[i] + V.sync.syncT0; let j = -1, d = 0.4;
+  O.res.impT.forEach((t, jj) => { const e = Math.abs(t + O.sync.syncT0 - T); if (e < d) { d = e; j = jj; } });
   return j;
 }
 // 片方で除外・戻すと、もう一方の同じ球も同じようにする
@@ -811,22 +906,35 @@ function linkExclusion(V, i, val) {
   const O = partnerOf(V); if (!O) return;
   const j = matchSwing(V, i, O); if (j < 0 || !!O.res.excl[j] === !!val) return;
   const ex = O.res.excl.slice(); ex[j] = val;
-  recompute(O, O.res.impacts.slice(), ex);
+  recompute(O, O.touch ? O.res.impacts : null, ex);
   V.status($t("{$0}の同じ球（{$1}球目）も{$2}。", VN[O.view], j + 1, val ? $t('除外しました') : $t('集計に戻しました')));
 }
+const judge = (V, impacts, excl) => { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts || null, excl || null, st.shot, st.height, { fromBack: strokeBack(), cache: V.cache, seen: V.seen }); };
+// 判定して画面に出す。impacts：手で直した打球のコマ（無ければ自動検出）
 function recompute(V, impacts, excl) {
-  V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts, excl, st.shot, st.height, { fromBack: strokeBack() });
+  V.touch = !!impacts; judge(V, impacts, excl);
   // 自動の解析では、もう一方の向きで除外済みの球を、こちらでも除外して始める
   const O = !excl && partnerOf(V);
   if (O && O.res.excl.some(Boolean)) {
-    const ex = V.res.impacts.map((_, i) => false); let n = 0;
+    const ex = V.res.impacts.map(() => false); let n = 0;
     O.res.excl.forEach((x, j) => { if (!x) return; const i = matchSwing(O, j, V); if (i >= 0) { ex[i] = true; n++; } });
-    if (n) { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, V.res.impacts.slice(), ex, st.shot, st.height, { fromBack: strokeBack() }); V.status($t("{$0}で除外した球（{$1}球）を、こちらでも除外しました。", VN[O.view], n)); }
+    if (n) { judge(V, impacts, ex); V.status($t("{$0}で除外した球（{$1}球）を、こちらでも除外しました。", VN[O.view], n)); }
   }
   renderResult(V);
   markTabs(); renderReport();
+  // 粗くしか見ていない所の球があれば、その前後を細かく調べてから出し直す（続けては3回まで）
+  const T = V.run || V.rec ? [] : V.res.impT.filter(t => isCoarse(V, t)); if (T.length && V.again < 3) { V.again++; refine(V, T); } else if (!T.length) V.again = 0;
+}
+// 設定（利き手・撮影する位置・球数・身長・目安）を変えたあとの判定のし直し。打球を手で直していなければ、自動検出からやり直す（除外は、同じ時刻の球に引き継ぐ）
+function rejudge(V) {
+  if (V.touch) return recompute(V, V.res.impacts, V.res.excl);
+  const out = V.res.impT.filter((_, i) => V.res.excl[i]); judge(V);
+  recompute(V, null, V.res.impT.map(t => out.some(u => Math.abs(u - t) <= 0.25)));
 }
 
+// ---------- 球の画像 ----------
+// コマの時刻で使い回し、まだ無い分だけ作る。動画の位置を借りるので、終わったら元の位置へ戻す（途中で動画を動かす操作があれば、そちらを優先する）
+const picKey = (V, k) => `${ms(V.res.times[k])}|${st.hand}|${A.SHOTS[st.shot].foot}`;
 async function thumbAt(V, k) {
   const v = V.video, fr = V.res.drawFrames[k];
   await seek(v, fr.t);
@@ -835,19 +943,38 @@ async function thumbAt(V, k) {
   const x = c.getContext('2d'); x.drawImage(v, 0, 0, c.width, c.height); drawSkel(x, fr.lm, c.width, c.height, s * 1.6, fr.ball);
   return c.toDataURL('image/jpeg', 0.8);
 }
+function fillPics(V) { return V.picP = makePics(V).catch(e => console.error(e)); }
+async function makePics(V) {
+  const R = V.res, v = V.video; if (!R || V.run || V.rec || !v.paused) return;
+  const job = V.picJob = {}, todo = [];
+  V.root.querySelectorAll('.sw img').forEach((im, i) => { const k = picKey(V, R.impacts[i]), u = V.pics.get(k); if (!u) todo.push([im, R.impacts[i], k]); else if (im.src !== u) im.src = u; });
+  if (todo.length && V.keepT == null) V.keepT = v.currentTime;
+  for (const [im, i, k] of todo) { const u = await thumbAt(V, i); if (V.picJob !== job || V.run || V.rec) return; V.pics.set(k, u); im.src = u; }
+  const t = V.keepT; if (t != null) { await seek(v, t, true); if (V.picJob === job) V.keepT = null; }
+  if (V.pics.size > 60) { const use = new Set(V.res.impacts.map(k => picKey(V, k))); for (const k of [...V.pics.keys()]) if (V.pics.size > 40 && !use.has(k)) V.pics.delete(k); } // ためすぎない：使っていない古い画像から消す
+}
 
-async function renderResult(V) {
-  const R = V.res, box = $('.result', V.root), defs = A.SHOTS[st.shot].metrics[V.view];
+// 画面を出し直しても、球の一覧・表の横の位置、「その他の指標」の開閉、押していたボタンを、そのままにする
+function keepView(box) {
+  const a = document.activeElement, c = a && box.contains(a) ? a.closest('.sw') : null, X = [...box.querySelectorAll('.cards,.scroll')].map(e => e.scrollLeft), d = $('details.more', box), open = d && d.open;
+  return () => {
+    box.querySelectorAll('.cards,.scroll').forEach((e, i) => { if (X[i]) e.scrollLeft = X[i]; });
+    if (open) $('details.more', box).open = true;
+    const b = c && a.dataset.a && $(`.sw[data-i="${c.dataset.i}"] [data-a="${a.dataset.a === 'd' ? 'm' : a.dataset.a}"]`, box); if (b) b.focus({ preventScroll: true });
+  };
+}
+function renderResult(V) {
+  const R = V.res, box = $('.result', V.root), defs = A.SHOTS[st.shot].metrics[V.view], back = keepView(box);
   box.classList.remove('hide'); box.classList.add('res');
   const n = R.impacts.length;
   const top = defs.filter(d => d.pri).slice(0, 3);
-  box.innerHTML = `
+  box.innerHTML = `<div class="resBody">
     <h3>${$t("手首スピードとインパクト検出")}</h3>
     <div class="fig"><canvas></canvas></div>
-    <p class="muted">${$t("黄色の点が自動検出したインパクト（利き手の手首が最も速い瞬間）、灰色は除外した球です。ずれている場合はコマ送りで調整できます。")}</p>
+    <p class="muted">${$t("黄色の点が、自動で見つけたインパクト（ボールに当たった瞬間）です。{$0}灰色は除外した球です。ずれている場合はコマ送りで調整できます。", st.shot === 'serveO' ? $t('手がいちばん高く上がった瞬間としています。') : $t('手首のいちばん速い瞬間とは少しずれるので、撮った向きに合わせて補正しています。'))}</p>
     <h3>${$t("インパクト（検出{$0}球・集計に使用{$1}球）", n, n - R.excl.filter(Boolean).length)}</h3>
     <p class="muted">${$t("トスが乱れた球などは「除外」を押すと、画像を残したまま集計から外せます。もう一度押すと戻ります。")}</p>
-    <div class="cards">${R.impacts.map((k, i) => `<div class="sw${R.excl[i] ? ' ex' : ''}" data-i="${i}"><img alt="${$t("{$0}球目のインパクト", i + 1)}" src=""><b>${$t("{$0}球目", i + 1)} <span class="muted">${$t("{$0}秒", R.times[k].toFixed(2))}</span>${R.excl[i] ? $t(' <span class="chip lo">除外中</span>') : ''}</b>
+    <div class="cards">${R.impacts.map((k, i) => `<div class="sw${R.excl[i] ? ' ex' : ''}" data-i="${i}"><img alt="${$t("{$0}球目のインパクト", i + 1)}" src="${V.pics.get(picKey(V, k)) || ''}"><b>${$t("{$0}球目", i + 1)} <span class="muted">${$t("{$0}秒", R.times[k].toFixed(2))}</span>${R.excl[i] ? $t(' <span class="chip lo">除外中</span>') : ''}</b>
       <div class="k">${top.map(d => $t("{$0}：{$1}", esc(d.label), cv(d, R.swings[i]?.v[d.k], R))).join('<br>')}</div>
       <div class="bt"><button data-a="m" aria-label="${$t("1コマ前へ")}">◀</button><button data-a="p" aria-label="${$t("1コマ後へ")}">▶</button></div><div class="bt"><button data-a="x" aria-pressed="${R.excl[i]}">${R.excl[i] ? $t('集計に戻す') : $t('除外')}</button><button data-a="d">${$t("削除")}</button></div></div>`).join('')}</div>
     <div class="addrow"><button class="add">${$t("動画の現在位置をインパクトとして追加")}</button><button class="auto">${$t("自動検出に戻す")}</button></div>
@@ -868,39 +995,35 @@ async function renderResult(V) {
     <h3>${$t("アドバイス")}</h3>
     <ul class="fb">${R.sum.issues.length ? R.sum.issues.slice(0, 5).map(i => `<li class="${i.kind}">${i.pri ? `<b>${$t("重点{$0}", i.pri)}</b>　` : ''}${esc(i.text)}</li>`).join('') : '<li>' + $t('大きな課題は見つかりませんでした。この形を再現できるよう続けましょう。') + '</li>'}</ul>
     ${R.quality.length ? `<h3>${$t("解析品質の注意")}</h3><ul class="fb qa">${R.quality.map(q => `<li><b>${esc($t(q.type))}</b>${$t("（重要度：{$0}）　{$1}", esc($t(q.sev)), esc(q.text))}</li>`).join('')}</ul>` : ''}
+    </div>
     <h3>${$t("書き出し")}</h3>
     <div class="addrow"><button class="rec dl">${$t("骨格つき動画を保存")}</button></div>
-    <p class="muted recmsg" aria-live="polite"></p>`;
-  drawSpeed(V, $('.fig canvas', box));
-  $('.cards', box).addEventListener('click', async e => {
+    <p class="muted recmsg" aria-live="polite">${esc(V.recText)}</p>`;
+  back(); drawSpeed(V, $('.fig canvas', box));
+  $('.cards', box).addEventListener('click', e => {
     const card = e.target.closest('.sw'); if (!card) return;
     const i = +card.dataset.i, imp = R.impacts.slice(), ex = R.excl.slice();
-    if (e.target.tagName === 'IMG') { V.video.pause(); V.video.currentTime = R.times[imp[i]]; V.root.querySelector('.stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    if (e.target.tagName === 'IMG') { V.video.pause(); goTo(V, R.times[imp[i]]); V.root.querySelector('.stage').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const a = e.target.closest('button')?.dataset.a; if (!a) return;
-    if (a === 'm') imp[i] = Math.max(0, imp[i] - 1);
-    if (a === 'p') imp[i] = Math.min(R.frames.length - 1, imp[i] + 1);
-    if (a === 'd') { imp.splice(i, 1); ex.splice(i, 1); }
-    if (a === 'x') ex[i] = !ex[i];
+    if (a === 'x') { ex[i] = !ex[i]; recompute(V, V.touch ? imp : null, ex); linkExclusion(V, i, ex[i]); return; }
+    const m = markOf(V, i);
+    if (a === 'd') { imp.splice(i, 1); ex.splice(i, 1); if (m) V.marks.splice(V.marks.indexOf(m), 1); }
+    else { imp[i] = Math.max(0, Math.min(R.frames.length - 1, imp[i] + (a === 'm' ? -1 : 1))); if (m) m.t = R.times[imp[i]]; }
     recompute(V, imp, ex);
-    if (a === 'x') linkExclusion(V, i, ex[i]);
   });
-  $('.add', box).addEventListener('click', () => {
-    const k = nearest(R.frames, V.video.currentTime);
-    if (R.impacts.includes(k)) return;
-    const pairs = R.impacts.map((f, i) => [f, R.excl[i]]).concat([[k, false]]).sort((a, b) => a[0] - b[0]);
-    recompute(V, pairs.map(p => p[0]), pairs.map(p => p[1]));
+  $('.add', box).addEventListener('click', async () => {
+    const t = nowT(V); if (isCoarse(V, t) && !await refine(V, [t])) return;
+    const N = V.res, k = A.shownIdx(N.frames, t);
+    if (N.impT.some(x => Math.abs(x - t) < 0.3)) { V.status($t('この近くの球は、もう一覧にあります。位置は◀▶で直せます。')); return; }
+    const L = N.impacts.map((f, i) => [f, N.excl[i]]).concat([[k, false]]).sort((a, b) => a[0] - b[0]);
+    recompute(V, L.map(p => p[0]), L.map(p => p[1]));
   });
   $('.auto', box).addEventListener('click', () => recompute(V));
   bindLabels(V, box);
   $('.annBtn', box).addEventListener('click', () => ANN && ANN.open(V));
-  $('.rec', box).addEventListener('click', () => recordOverlay(V, $('.recmsg', box)));
+  $('.rec', box).addEventListener('click', () => recordOverlay(V));
   dlReady.then(d => { if (!d) box.querySelectorAll('.dl').forEach(b => b.classList.add('hide')); });
-  // サムネイルは順に生成
-  const imgs = [...box.querySelectorAll('.sw img')], resRef = V.res;
-  const cur = V.video.currentTime;
-  V.thumbs = [];
-  for (let i = 0; i < imgs.length; i++) { if (V.res !== resRef || V.run) return; const u = await thumbAt(V, R.impacts[i]); V.thumbs[i] = u; imgs[i].src = u; }
-  V.video.currentTime = cur;
+  paintBusy(V); V.paint(); fillPics(V);
 }
 
 // 実寸換算（身長入力時）：胴長比→cm、胴長/秒→m/秒
@@ -915,74 +1038,79 @@ function cv(def, v, R, bare) {
 function metricTable(R, rows) {
   const inc = R.excl.map(e => !e);
   return `<div class="scroll"><table><thead><tr><th>${$t("指標")}</th>${R.impacts.map((_, i) => `<th${R.excl[i] ? ' class="exc"' : ''}>${$t("{$0}球{$1}", i + 1, R.excl[i] ? '<br>' + $t('除外') : '')}</th>`).join('')}<th>${$t("平均")}</th><th>${$t("ばらつき")}</th><th>${$t("目安")}</th><th>${$t("判定")}</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td>${r.def.pri ? `<b>${$t("重点{$0}", r.def.pri)}</b> ` : ''}${esc(r.def.label)}<br><span class="muted">${$t("{$0}・{$1}", esc(unitOf(r.def, R)), esc(r.def.help))}</span></td>${r.vals.map((x, i) => { const m = R.excl[i] ? '' : A.swingMark(r, i, inc); return `<td${R.excl[i] ? ' class="exc"' : ''}>${cv(r.def, x, R, true)}${m ? `<span class="mk ${m}">${m === 'o' ? '○' : '×'}</span>` : ''}</td>`; }).join('')}<td><b>${cv(r.def, r.mean, R, true)}</b></td><td>±${cv(r.def, r.sd, R, true)}</td><td>${r.def.range ? r.def.range.map(v => cv(r.def, v, R, true)).join('〜') + (r.def.custom ? '<br><span class="muted">' + $t('調整済み') + '</span>' : '') : r.def.cons ? $t('一定さ') : '—'}</td><td>${r.def.range ? `<span class="chip ${r.judge}">${{ ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge]}</span>` : r.def.cons ? (r.cs == null ? `<span class="muted">${$t('{$0}球以上で判定', A.MIN_CONS)}</span>` : `<span class="chip ${r.cs >= 65 ? 'ok' : 'lo'}">${r.cs >= 65 ? $t('安定') : $t('ばらつき大')}</span>`) : $t('参考')}</td></tr>`).join('')}
+  ${rows.map(r => `<tr><td>${r.def.pri ? `<b>${$t("重点{$0}", r.def.pri)}</b> ` : ''}${esc(r.def.label)}<br><span class="muted">${$t("{$0}・{$1}", esc(unitOf(r.def, R)), esc(r.def.help))}</span></td>${r.vals.map((x, i) => { const m = R.excl[i] ? '' : A.swingMark(r, i, inc); return `<td${R.excl[i] ? ' class="exc"' : ''}>${cv(r.def, x, R, true)}${m ? `<span class="mk ${m}">${m === 'o' ? '○' : '×'}</span>` : ''}</td>`; }).join('')}<td><b>${cv(r.def, r.mean, R, true)}</b></td><td>±${cv(r.def, r.sd, R, true)}</td><td>${r.def.range ? r.def.range.map(v => cv(r.def, v, R, true)).join('〜') + (r.def.custom ? '<br><span class="muted">' + $t('調整済み') + '</span>' : '') : r.def.cons ? $t('一定さ') : '—'}</td><td>${r.def.range ? (Number.isFinite(r.mean) ? `<span class="chip ${r.judge}">${{ ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge]}</span>` : '—') : r.def.cons ? (r.cs == null ? `<span class="muted">${$t('{$0}球以上で判定', A.MIN_CONS)}</span>` : `<span class="chip ${r.cs >= 65 ? 'ok' : 'lo'}">${r.cs >= 65 ? $t('安定') : $t('ばらつき大')}</span>`) : $t('参考')}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 // ---------- 検証（あなたの判定） ----------
 const lbRows = R => R.sum.rows.filter(r => r.def.pri && !r.def.nocons && (r.def.range || r.def.cons) || (r.def.pri && r.def.range));
+// 判定は、球の番号ではなく打球の時刻で覚える（番号だと、球を消す・足す・並びが変わるたびに、○×がとなりの球へ移ってしまう）
+function markOf(V, i, make) {
+  const t = V.res.impT[i]; let m = null, d = 0.25;
+  for (const x of V.marks) { const e = Math.abs(x.t - t); if (e <= d) { d = e; m = x; } }
+  if (!m && make) V.marks.push(m = { t, u: {} });
+  return m;
+}
 function labelTable(V, R) {
-  V.marks = V.marks || {};
   const inc = R.excl.map(e => !e), idx = R.impacts.map((_, i) => i).filter(i => !R.excl[i]);
   return `<div class="scroll"><table class="lbt"><thead><tr><th>${$t("重点項目")}</th>${idx.map(i => `<th>${$t("{$0}球", i + 1)}</th>`).join('')}</tr></thead><tbody>${lbRows(R).map(r => `<tr><td><b>${$t("重点{$0}", r.def.pri)}</b> ${esc(r.def.label)}</td>${idx.map(i => {
-    const app = A.swingMark(r, i, inc), u = (V.marks[r.def.k] || [])[i] || '';
+    const app = A.swingMark(r, i, inc), u = markOf(V, i)?.u[r.def.k] || '';
     return `<td><span class="muted">${$t("アプリ{$0}", app === 'o' ? '○' : app === 'x' ? '×' : '—')}</span><br><button class="lb${u ? ' ' + u : ''}" data-k="${r.def.k}" data-i="${i}" ${app ? '' : 'disabled'} aria-label="${$t("{$0}球目のあなたの判定", i + 1)}">${u === 'o' ? '○' : u === 'x' ? '×' : $t('未')}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function bindLabels(V, box) {
-  const R = V.res;
+  const R = V.res, btn = $('.lbSave', box), again = () => { btn.disabled = false; btn.textContent = $t('この判定を保存'); }; // 保存したあとに直したら、もう一度保存できる
   const wire = () => $('.lbt', box)?.addEventListener('click', e => {
     const b = e.target.closest('button.lb'); if (!b) return;
-    const k = b.dataset.k, i = +b.dataset.i, m = (V.marks[k] = V.marks[k] || []);
-    m[i] = m[i] === 'o' ? 'x' : 'o';
-    b.className = 'lb' + (m[i] ? ' ' + m[i] : ''); b.textContent = m[i] === 'o' ? '○' : m[i] === 'x' ? '×' : $t('未');
+    const u = markOf(V, +b.dataset.i, true).u, k = b.dataset.k; u[k] = u[k] === 'o' ? 'x' : 'o'; again();
+    b.className = 'lb ' + u[k]; b.textContent = u[k] === 'o' ? '○' : '×';
   });
   wire();
   $('.lbCopy', box).addEventListener('click', () => {
     const inc = R.excl.map(e => !e);
-    for (const r of lbRows(R)) { const m = (V.marks[r.def.k] = []); R.impacts.forEach((_, i) => { if (!R.excl[i]) m[i] = A.swingMark(r, i, inc) || ''; }); }
-    const nb = document.createElement('div'); nb.innerHTML = labelTable(V, R); $('.lbt', box).parentElement.replaceWith(nb.firstElementChild); wire();
+    for (const r of lbRows(R)) R.impacts.forEach((_, i) => { const a = !R.excl[i] && A.swingMark(r, i, inc); if (a) markOf(V, i, true).u[r.def.k] = a; });
+    const nb = document.createElement('div'); nb.innerHTML = labelTable(V, R); $('.lbt', box).parentElement.replaceWith(nb.firstElementChild); wire(); again();
     $('.lbMsg', box).textContent = $t('アプリの判定を写しました。違うと思う球だけ押して直してから保存してください。');
   });
-  $('.lbSave', box).addEventListener('click', () => {
-    const inc = R.excl.map(e => !e), now = nowLabel(); let n = 0;
-    for (const r of lbRows(R)) R.impacts.forEach((_, i) => {
-      const u = (V.marks[r.def.k] || [])[i], app = A.swingMark(r, i, inc);
-      if (R.excl[i] || !u || !app) return;
-      store.labels.push({ date: now, shot: st.shot, view: V.view, k: r.def.k, value: +r.vals[i].toFixed(4), app, user: u }); n++;
-    });
-    if (!n) { $('.lbMsg', box).textContent = $t('まだ○×が入力されていません。'); return; }
-    // インパクトのずれ（自動検出→あなたが確定したコマ）
+  btn.addEventListener('click', () => {
+    const inc = R.excl.map(e => !e), base = i => ({ date: nowLabel(), shot: st.shot, view: V.view, mv: A.METRICS_V, vid: V.vid, bt: +R.impT[i].toFixed(2) }), L = [], I = [];
     R.impacts.forEach((k, i) => {
       if (R.excl[i]) return;
-      const near = R.autoImpacts.reduce((b, a) => Math.abs(a - k) < Math.abs(b - k) ? a : b, -1e9);
-      if (near >= 0 && Math.abs(R.times[near] - R.times[k]) < 0.5) store.impactLog.push({ date: now, shot: st.shot, view: V.view, frames: k - near, ms: Math.round((R.times[k] - R.times[near]) * 1000) });
+      for (const r of lbRows(R)) { const user = markOf(V, i)?.u[r.def.k], app = A.swingMark(r, i, inc); if (user && app) L.push({ ...base(i), k: r.def.k, value: +r.vals[i].toFixed(4), app, user }); }
+      // インパクトのずれ（自動検出→あなたが確定したコマ）
+      const j = R.autoImpacts.reduce((b, a, q) => b < 0 || Math.abs(a - k) < Math.abs(R.autoImpacts[b] - k) ? q : b, -1), d = j < 0 ? 9 : k === R.autoImpacts[j] ? 0 : R.times[k] - R.autoT[j];
+      if (Math.abs(d) < 0.5) I.push({ ...base(i), frames: k - R.autoImpacts[j], ms: ms(d) });
     });
-    store.labels = store.labels.slice(-5000); store.impactLog = store.impactLog.slice(-2000);
-    const b = $('.lbSave', box); b.disabled = true; b.textContent = $t('保存済み');
-    $('.lbMsg', box).textContent = persist() ? $t("{$0}件の判定を保存しました（この種目の累計{$1}件）。レポートの「判定精度」で一致率を確認できます。", n, store.labels.filter(l => l.shot === st.shot).length) : $t('保存できませんでした。');
+    if (!L.length) { $('.lbMsg', box).textContent = $t('まだ○×が入力されていません。'); return; }
+    // 同じ動画の同じ球をもう一度保存したら、前の分と置きかえる（二重に数えない）
+    const same = (a, b) => a.vid && a.vid === b.vid && a.view === b.view && a.shot === b.shot && a.k === b.k && Math.abs(a.bt - b.bt) <= 0.25;
+    store.labels = store.labels.filter(o => !L.some(n => same(o, n))).concat(L).slice(-5000);
+    store.impactLog = store.impactLog.filter(o => !I.some(n => same(o, n))).concat(I).slice(-2000);
+    btn.disabled = true; btn.textContent = $t('保存済み');
+    $('.lbMsg', box).textContent = persist() ? $t("{$0}件の判定を保存しました（この種目の累計{$1}件）。レポートの「判定精度」で一致率を確認できます。", L.length, store.labels.filter(l => l.shot === st.shot).length) : $t('保存できませんでした。');
     renderAcc();
   });
 }
+// 測り方を変える前（v2.4.0 まで）の判定・ずれは、値の意味が違うので一致率に入れない。件数だけ知らせる（記録は消さない。CSV にも残る）
 function renderAcc() {
-  const L = store.labels.filter(l => l.shot === st.shot), I = store.impactLog.filter(l => l.shot === st.shot);
+  const all = store.labels.filter(l => l.shot === st.shot), L = all.filter(A.isCurrent), I = store.impactLog.filter(l => l.shot === st.shot && (l.mv || 2) >= 3), nOv = A.oldOverrides(st.shot);
   $('#aNone').classList.toggle('hide', L.length > 0);
+  $('#aOld').textContent = joinS(all.length > L.length ? $t("測り方を変える前（v2.4.0まで）に保存した判定{$0}件は、値の意味が違うため、一致率に入れていません。", all.length - L.length) : '', nOv ? $t("測り方を変える前に調整した目安（{$0}項目）は使わず、初期値の目安で判定しています。", nOv) : '');
   const rows = A.agreement(L).sort((a, b) => a.rate - b.rate);
-  const all = rows.length ? rows.reduce((t, r) => t + r.agree, 0) / rows.reduce((t, r) => t + r.n, 0) : NaN;
-  $('#aSum').innerHTML = L.length ? `<div class="score"><div><span class="muted">${$t("全体の一致率（{$0}件）", L.length)}</span><b>${Math.round(all * 100)}%</b><div class="meter"><i style="width:${all * 100}%"></i></div></div>${I.length ? `<div><span class="muted">${$t("インパクト自動検出のずれ（{$0}球）", I.length)}</span><b>${fmt(A.mean(I.map(x => Math.abs(x.ms))), 0)}ms</b><span class="muted">${$t("1コマ以内：{$0}%", Math.round(I.filter(x => Math.abs(x.frames) <= 1).length / I.length * 100))}</span></div>` : ''}</div>` : '';
+  const rate = rows.length ? rows.reduce((t, r) => t + r.agree, 0) / rows.reduce((t, r) => t + r.n, 0) : NaN;
+  $('#aSum').innerHTML = L.length ? `<div class="score"><div><span class="muted">${$t("全体の一致率（{$0}件）", L.length)}</span><b>${Math.round(rate * 100)}%</b><div class="meter"><i style="width:${rate * 100}%"></i></div></div>${I.length ? `<div><span class="muted">${$t("インパクト自動検出のずれ（{$0}球）", I.length)}</span><b>${fmt(A.mean(I.map(x => Math.abs(x.ms))), 0)}ms</b><span class="muted">${$t("1コマ以内：{$0}%", Math.round(I.filter(x => Math.abs(x.frames) <= 1).length / I.length * 100))}</span></div>` : ''}</div>` : '';
   $('#aTable').innerHTML = rows.length ? `<thead><tr><th>${$t("項目")}</th><th>${$t("件数")}</th><th>${$t("一致率")}</th><th>${$t("今の目安")}</th><th>${$t("提案の目安")}</th><th></th></tr></thead><tbody>${rows.map(r => {
     const sg = r.suggest, d = r.def;
     return `<tr><td>${$t("{$0}・{$1}", esc(A.SHOTS[r.shot].views[r.view]), esc(r.label || r.k))}</td><td>${r.n}</td><td><b>${Math.round(r.rate * 100)}%</b></td><td>${d.range ? d.range.map(v => fmt(v, d.dp + 1)).join('〜') + (d.custom ? $t('（調整済み）') : '') : $t('一定さ')}</td><td>${sg ? `${fmt(sg.lo, d.dp + 1)}〜${fmt(sg.hi, d.dp + 1)}<br><span class="muted">${$t("一致率{$0}%", Math.round(sg.rate * 100))}</span>` : `<span class="muted">${d.range ? $t('6件以上・○×両方が必要') : '—'}</span>`}</td><td>${sg && sg.rate > sg.curRate ? `<button data-apply="${r.view}|${r.k}|${sg.lo}|${sg.hi}">${$t("適用")}</button>` : ''}</td></tr>`; }).join('')}</tbody>` : '';
 }
+// 目安を変えたあと、表示中の結果に反映する
+const reOverride = () => { persist(); A.setOverrides(store.overrides); for (const k of doneViews()) rejudge(st.v[k]); renderAcc(); };
 $('#aTable').addEventListener('click', e => {
   const a = e.target.dataset?.apply; if (!a) return;
   const [view, k, lo, hi] = a.split('|');
-  const o = (store.overrides[st.shot] = store.overrides[st.shot] || {}); (o[view] = o[view] || {})[k] = [+lo, +hi];
-  persist(); A.setOverrides(store.overrides); for (const kk of doneViews()) recompute(st.v[kk], st.v[kk].res.impacts, st.v[kk].res.excl);
-  renderAcc(); $('#aMsg').textContent = $t('目安の範囲を更新しました。表示中の解析結果にも反映しています。');
+  const o = (store.overrides[st.shot] = store.overrides[st.shot] || {}); (o[view] = o[view] || {})[k] = [+lo, +hi, A.METRICS_V]; // 測り方の版も残す（版が変わったら使わない）
+  reOverride(); $('#aMsg').textContent = $t('目安の範囲を更新しました。表示中の解析結果にも反映しています。');
 });
 $('#aReset').addEventListener('click', () => {
-  delete store.overrides[st.shot]; persist(); A.setOverrides(store.overrides);
-  for (const kk of doneViews()) recompute(st.v[kk], st.v[kk].res.impacts, st.v[kk].res.excl);
-  renderAcc(); $('#aMsg').textContent = $t('この種目の目安を初期値に戻しました。');
+  delete store.overrides[st.shot]; reOverride(); $('#aMsg').textContent = $t('この種目の目安を初期値に戻しました。');
 });
 $('#aClear').addEventListener('click', e => {
   const b = e.target; if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = $t('もう一度押すと消去'); return; }
@@ -990,10 +1118,10 @@ $('#aClear').addEventListener('click', e => {
   b.dataset.armed = ''; b.textContent = $t('この種目の検証データを消去'); renderAcc(); $('#aMsg').textContent = $t('消去しました。');
 });
 $('#aExport').addEventListener('click', () => {
-  const L = [[$t('日時'), $t('種目'), $t('向き'), $t('指標'), $t('値（内部単位）'), $t('アプリ判定'), $t('あなたの判定'), $t('一致')]];
-  for (const l of store.labels) L.push([l.date, A.SHOTS[l.shot].name, A.SHOTS[l.shot].views[l.view], l.k, l.value, l.app === 'o' ? '○' : '×', l.user === 'o' ? '○' : '×', l.app === l.user ? '1' : '0']);
-  L.push([]); L.push([$t('日時'), $t('種目'), $t('向き'), $t('インパクトのずれ（コマ）'), $t('ずれ（ms）')]);
-  for (const x of store.impactLog) L.push([x.date, A.SHOTS[x.shot].name, A.SHOTS[x.shot].views[x.view], x.frames, x.ms]);
+  const L = [[$t('日時'), $t('種目'), $t('向き'), $t('指標'), $t('値（内部単位）'), $t('アプリ判定'), $t('あなたの判定'), $t('一致'), $t('測り方の版')]];
+  for (const l of store.labels) L.push([l.date, A.SHOTS[l.shot].name, A.SHOTS[l.shot].views[l.view], l.k, l.value, l.app === 'o' ? '○' : '×', l.user === 'o' ? '○' : '×', l.app === l.user ? '1' : '0', l.mv || 2]);
+  L.push([]); L.push([$t('日時'), $t('種目'), $t('向き'), $t('インパクトのずれ（コマ）'), $t('ずれ（ms）'), $t('測り方の版')]);
+  for (const x of store.impactLog) L.push([x.date, A.SHOTS[x.shot].name, A.SHOTS[x.shot].views[x.view], x.frames, x.ms, x.mv || 2]);
   save(`validation-${today()}.csv`, '﻿' + L.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n'));
 });
 
@@ -1011,60 +1139,86 @@ function drawSpeed(V, cv) {
     x.strokeStyle = cssColor('--line'); x.lineWidth = 1;
     x.fillStyle = cssColor('--mut'); x.font = '12px Outfit, sans-serif';
     const stepS = tmax > 30 ? 10 : tmax > 12 ? 5 : 2;
-    for (let s = 0; s <= tmax; s += stepS) { x.beginPath(); x.moveTo(X(s), pt); x.lineTo(X(s), h - pb); x.stroke(); x.fillText($t('{$0}秒', s), X(s) + 2, h - 6); }
+    for (let s = 0; s <= tmax; s += stepS) { x.beginPath(); x.moveTo(X(s), pt); x.lineTo(X(s), h - pb); x.stroke(); const t = $t('{$0}秒', s); x.fillText(t, Math.min(X(s) + 2, w - 4 - x.measureText(t).width), h - 6); }
     x.strokeStyle = cssColor('--ok'); x.lineWidth = 2; x.beginPath();
     sp.forEach((s, i) => i ? x.lineTo(X(T[i]), Y(s)) : x.moveTo(X(T[i]), Y(s))); x.stroke();
-    R.impacts.forEach((k, i) => { x.fillStyle = R.excl[i] ? '#9aa6b5' : '#d8f20a'; x.strokeStyle = '#0f1e33'; x.lineWidth = 1.5; x.beginPath(); x.arc(X(T[k]), Y(sp[k]), 7, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#0f1e33'; x.font = '700 10px Outfit'; x.textAlign = 'center'; x.fillText(i + 1, X(T[k]), Y(sp[k]) + 3.5); x.textAlign = 'start'; });
+    R.impacts.forEach((k, i) => { x.fillStyle = R.excl[i] ? '#9aa6b5' : '#d8f20a'; x.strokeStyle = '#0f1e33'; x.lineWidth = 1.5; const px = X(R.impT[i]); x.beginPath(); x.arc(px, Y(sp[k]), 7, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#0f1e33'; x.font = '700 10px Outfit'; x.textAlign = 'center'; x.fillText(i + 1, px, Y(sp[k]) + 3.5); x.textAlign = 'start'; });
   };
   const ro = new ResizeObserver(draw); ro.observe(cv);
 }
 
 // ---------- 骨格つき動画 ----------
-async function recordOverlay(V, msg) {
-  const d = await dlReady; if (!d) return;
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { msg.textContent = $t('このブラウザは動画の書き出しに対応していません。'); return; }
-  const mime = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
-  if (!mime) { msg.textContent = $t('このブラウザは動画の書き出しに対応していません。'); return; }
-  const s = Math.min(1, 1280 / Math.max(V.W, V.H)), c = document.createElement('canvas');
+// 今の動画を最初から再生しながら、骨格を重ねて録画する。動画が止まったら録画も止めて、続きから再開する（前は、途中で止めると終わらなかった）
+// 終わり方：ok＝最後まで、stop＝「やめる」を押した、ng＝再生できない、gone＝別の動画・種目にした
+async function recordOverlay(V) {
+  if (V.rec) return V.rec.end('stop');
+  const d = await dlReady; if (!d || V.rec || V.run || !V.res) return;
+  const say = t => { V.recText = t; const e = $('.recmsg', V.root); if (e) e.textContent = t; };
+  const mime = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) : null;
+  if (!mime) return say($t('このブラウザは動画の書き出しに対応していません。'));
+  const v = V.video, back = posOf(V), J = V.rec = {}, over = new Promise(r => { J.end = r; }), mine = () => V.rec === J;
+  V.picJob = V.keepT = null; v.pause(); paintBusy(V); say($t('書き出し中… {$0}%（動画の長さぶん時間がかかります）', 0));
+  const s = Math.min(1, 1280 / Math.max(V.W, V.H)), c = document.createElement('canvas'), chunks = [], sleepOk = stayAwake();
   c.width = Math.round(V.W * s / 2) * 2; c.height = Math.round(V.H * s / 2) * 2;
-  const x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5e6 }), chunks = [];
-  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  const v = V.video, rate = v.playbackRate; v.pause(); await seek(v, 0); v.playbackRate = 1;
-  let on = true;
-  const tick = () => { if (!on) return; x.drawImage(v, 0, 0, c.width, c.height); { const f0 = V.res.drawFrames[nearest(V.res.drawFrames, v.currentTime)]; drawSkel(x, f0.lm, c.width, c.height, s * 1.4, f0.ball); } requestAnimationFrame(tick); };
-  rec.start(500); tick(); msg.textContent = $t('書き出し中…（動画の長さぶん時間がかかります）');
-  const sleepOk = stayAwake(); let played = true;
-  await v.play().catch(() => { played = false; });
-  if (played) await new Promise(r => v.addEventListener('ended', r, { once: true }));
-  on = false; sleepOk(); rec.stop(); v.playbackRate = rate;
-  await new Promise(r => rec.onstop = r);
-  if (!played) { msg.textContent = $t('動画を再生できませんでした'); return; }
-  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-  try { await d.save({ filename: `${A.SHOTS[st.shot].slug}-${V.view === 'front' ? (st.shot.startsWith('serve') ? 'back' : 'front') : 'side'}-${today()}.${ext}`, data: new Blob(chunks, { type: mime }) }); msg.textContent = $t('保存しました。'); }
-  catch (e) { msg.textContent = e && e.code === 'declined' ? $t('保存をキャンセルしました。') : $t('保存できませんでした（{$0}）。', e && e.code || e); }
+  const x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5e6 });
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.onerror = () => J.end('ng');
+  let raf = 0, tries = 0, okT = 0, pct = 0;
+  const draw = () => { const f = V.res && A.shownFrame(V.res.drawFrames, shownT(V)); x.drawImage(v, 0, 0, c.width, c.height); if (f) drawSkel(x, f.lm, c.width, c.height, s * 1.4, f.ball); };
+  const tick = () => {
+    if (!mine()) return; draw(); raf = requestAnimationFrame(tick);
+    if (v.currentTime > okT + 1) { okT = v.currentTime; tries = 0; }
+    const p = Math.min(99, Math.floor(v.currentTime / (V.dur || v.duration) * 100)); if (p > pct) say($t('書き出し中… {$0}%（動画の長さぶん時間がかかります）', pct = p));
+  };
+  const retry = () => { if (!mine() || document.hidden || !v.paused || v.ended) return; if (++tries > 4) J.end('ng'); else setTimeout(go, 300); };
+  const go = () => { if (mine() && !document.hidden && !v.ended) v.play().then(() => { if (rec.state === 'paused') rec.resume(); }, retry); };
+  const onPause = () => { if (v.ended) return; if (rec.state === 'recording') rec.pause(); retry(); };
+  const onEnd = () => J.end('ok'), onShow = () => { if (document.hidden) v.pause(); else { tries = 0; go(); } };
+  await seek(v, 0, true);
+  let how = 'gone';
+  if (mine()) {
+    v.playbackRate = 1; v.addEventListener('pause', onPause); v.addEventListener('ended', onEnd); document.addEventListener('visibilitychange', onShow);
+    rec.start(500); tick(); go(); how = await over;
+    cancelAnimationFrame(raf); v.removeEventListener('pause', onPause); v.removeEventListener('ended', onEnd); document.removeEventListener('visibilitychange', onShow);
+    if (how === 'ok') { draw(); await new Promise(r => setTimeout(r, 100)); } // 最後のコマまで入れる
+    if (rec.state !== 'inactive') { const fin = new Promise(r => { rec.onstop = r; }); rec.stop(); await fin; }
+  }
+  sleepOk(); if (!mine()) return; // 別の動画・種目にした：新しい動画には触らない
+  V.rec = null; v.pause(); v.playbackRate = V.rate; paintBusy(V); await seek(v, back, true); fillPics(V);
+  const T = V.res ? V.res.impT.filter(t => isCoarse(V, t)) : []; if (T.length) refine(V, T); // 書き出しの間、待たせていた分
+  if (how !== 'ok') return say(how === 'stop' ? $t('書き出しをやめました。') : $t('動画の再生が止まったため、書き出せませんでした。この画面を開いたままにして、もう一度お試しください。'));
+  const name = fileName(V.view === 'front' ? frontFrom() : 'side', mime.startsWith('video/mp4') ? 'mp4' : 'webm');
+  try { await d.save({ filename: name, data: new Blob(chunks, { type: mime }) }); say($t('保存しました。')); }
+  catch (e) { say(e && e.code === 'declined' ? $t('保存をキャンセルしました。') : $t('保存できませんでした（{$0}）。', e && e.code || e)); }
 }
 
 // ---------- レポート ----------
 const today = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 // 重点チェックの中身を表す、言語によらない印（前回と比べてよいかの判定に使う）
 const ckSig = c => c.items.map(i => { const d = (A.SHOTS[st.shot].metrics[i.view] || []).find(x => x.k === i.k); return `${i.view}.${i.k}.${i.mode}${d && d.ver ? '@' + d.ver : ''}`; }).join('|');
+// 重点チェックのうち、測れた項目の印（1＝点が出た、0＝測れなかった）。前回と点を比べてよいかの判定に使う
+const ckHas = c => c.items.map(i => +(i.score != null)).join('');
+// 前の記録の、測れた項目の印（v2.4.0 までの記録には無いので、平均と球の数から求める）
+const ckHad = (p, c) => p.metrics.check_has ? p.metrics.check_has[c.id] : c.items.map(i => { const v = p.metrics[i.view], m = v && v.metrics && v.metrics[i.k]; return +(!!m && Number.isFinite(m.mean) && (i.mode !== 'cons' || v.n - (v.excluded || 0) >= A.MIN_CONS)); }).join('');
 const nowLabel = () => fmtDate(new Date());
 const doneViews = () => ['front', 'side'].filter(k => st.v[k] && st.v[k].res);
 function allIssues() { const key = i => i.pri ? i.score - 100 : i.score; return doneViews().flatMap(k => st.v[k].res.sum.issues.map(i => ({ ...i, view: k }))).sort((a, b) => key(a) - key(b)); }
 let nextEdited = false;
+// 重点チェックを判定できないわけ：動画がまだ／一定さを見るには球が足りない／この動画では測れなかった
+const noVideo = c => c.items.some(i => !st.v[i.view].res);
+const naWhy = c => noVideo(c) ? $t('必要な向きの動画がまだ解析されていません。') : c.items.some(i => i.mode === 'cons' && Number.isFinite(i.mean)) ? $t("測れた球が少ないため、一定さを判定できません（{$0}球以上が必要です）。", A.MIN_CONS) : $t('この動画では測れなかったため、判定できません。');
 function renderReport() {
   const dv = doneViews();
   $('#rEmpty').classList.toggle('hide', dv.length > 0); $('#rBody').classList.toggle('hide', !dv.length);
   if (!dv.length) return;
   $('#rScore').innerHTML = dv.flatMap(k => { const s = st.v[k].res.sum; const ne = st.v[k].res.excl.filter(Boolean).length, nu = st.v[k].res.impacts.length - ne; return [[$t('フォーム'), s.form], [$t('再現性'), s.cons]].map(([l, v]) => `<div><span class="muted">${$t("{$0}・{$1}（{$2}球{$3}）", VN[k], l, nu, ne ? $t("・除外{$0}", ne) : '')}</span><b>${v ?? '—'}</b><div class="meter"><i style="width:${v || 0}%"></i></div></div>`); }).join('');
   const CK = checksNow(); $('#rCkTitle').textContent = joinS($t("重点チェック（{$0}・{$1}項目）", A.SHOTS[st.shot].name, CK.length), (A.SHOTS[st.shot].pausedChecks || []).length ? $t("　※判定を一時停止中：{$0}", A.SHOTS[st.shot].pausedChecks.map(c => c.title).join($t('、'))) : ''); const SL = { ok: $t('○ できている'), warn: $t('△ もう少し'), ng: $t('× 要改善'), na: $t('未解析') };
-  $('#rChecks').innerHTML = CK.map(c => `<div class="${c.status}"><div class="hd"><span><span class="muted">${$t("重点{$0}", c.id)}</span><br>${esc(c.title)}</span><span style="text-align:right;white-space:nowrap"><b>${c.score ?? '—'}</b><br><span class="muted">${SL[c.status]}</span></span></div>
-    <p>${c.status === 'na' ? $t('必要な向きの動画がまだ解析されていません。') : c.msgs.length ? esc(c.msgs[0]) : $t('よくできています。この形を保ちましょう。')}</p>
+  $('#rChecks').innerHTML = CK.map(c => `<div class="${c.status}"><div class="hd"><span><span class="muted">${$t("重点{$0}", c.id)}</span><br>${esc(c.title)}</span><span style="text-align:right;white-space:nowrap"><b>${c.score ?? '—'}</b><br><span class="muted">${c.status === 'na' && !noVideo(c) ? $t('判定できません') : SL[c.status]}</span></span></div>
+    <p>${c.status === 'na' ? naWhy(c) : c.msgs.length ? esc(c.msgs[0]) : $t('よくできています。この形を保ちましょう。')}</p>
     <small>${c.items.map(i => $t("{$0}：{$1}{$2} {$3}", VN[i.view], esc(i.label || ''), i.mode === 'cons' ? $t('（一定さ）') : '', i.score == null ? '—' : i.mode === 'cons' ? `±${fmt(i.sd, i.dp)}` : fmt(i.mean, i.dp))).join('　/　')}</small></div>`).join('');
   // 2台同時撮影：同じスイングの対応づけ
   const F = st.v.front, Sd = st.v.side;
   if (F.res && Sd.res && F.sync && Sd.sync && F.sync.syncId === Sd.sync.syncId) {
-    const tf = F.res.impacts.map(k => F.res.times[k] + F.sync.syncT0), ts = Sd.res.impacts.map(k => Sd.res.times[k] + Sd.sync.syncT0);
+    const tf = F.res.impT.map(t => t + F.sync.syncT0), ts = Sd.res.impT.map(t => t + Sd.sync.syncT0);
     const pairs = tf.map((t, i) => { let j = -1, d = 1e9; ts.forEach((u, jj) => { if (Math.abs(u - t) < d) { d = Math.abs(u - t); j = jj; } }); return { i, j: d < 0.4 ? j : -1, d }; });
     $('#rSync').innerHTML = `<h3>${$t("2台同時撮影：同じスイングの対応")}</h3><div class="scroll"><table><thead><tr><th>${esc(VN.front)}</th><th>${esc(VN.side)}</th><th>${$t("時刻の差")}</th></tr></thead><tbody>${pairs.map(p => `<tr><td>${$t("{$0}球目", p.i + 1)}</td><td>${p.j >= 0 ? $t('{$0}球目', p.j + 1) : $t('対応なし')}</td><td>${p.j >= 0 ? (p.d * 1000).toFixed(0) + 'ms' : '—'}</td></tr>`).join('')}</tbody></table></div><p class="muted">${$t("2台の録画開始の時刻差を補正して、インパクトの時刻が近いものを同じスイングとして対応づけています。差が大きい場合は、インパクトのコマを確認してください。")}</p>`;
   } else $('#rSync').innerHTML = '';
@@ -1075,22 +1229,24 @@ function renderReport() {
   // 前回比較
   const skip = sameAnalysis() ? SAVED.id : null;
   const prev = Store.results({ shot: SHOT_CODE[st.shot], player: curPlayer() }).filter(r => r.id !== skip).pop();
-  const rows = [], ffNow = frontFrom();
+  const rows = [], ffNow = frontFrom(), word = d => `<td class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? $t('改善') : d < 0 ? $t('後退') : $t('維持')}</td>`; let nOld = 0;
   if (prev) for (const k of dv) for (const r of st.v[k].res.sum.rows) {
     const p = prev.metrics?.[k]?.metrics?.[r.def.k]; if (!p || !r.def.range) continue;
     // 測り方を変えた指標は、変える前の記録と比べない（metrics_v。docs/data-mapping.md 2-2）
-    if ((r.def.ver || 1) > (prev.metrics_v || 1)) continue;
+    if ((r.def.ver || 1) > (prev.metrics_v || 1)) { nOld++; continue; }
     // 目線は、正面からと後ろからで測る場所が違う（後ろからは耳）ので、向きが違う記録とは比べない
     if (k === 'front' && /^eye/.test(r.def.k) && prev.metrics.front_from && ffNow && prev.metrics.front_from !== ffNow) continue;
-    const fsP = A.formScore(p.mean, r.def), fsN = r.fs, better = fsN > fsP ? 1 : fsN < fsP ? -1 : 0;
-    rows.push(`<tr><td>${$t("{$0}・{$1}", VN[k], esc(r.def.label))}</td><td>${fmt(p.mean, r.def.dp)}</td><td><b>${fmt(r.mean, r.def.dp)}</b></td><td class="${better > 0 ? 'up' : better < 0 ? 'down' : ''}">${better > 0 ? $t('改善') : better < 0 ? $t('後退') : $t('維持')}</td><td>±${fmt(p.sd, r.def.dp)} → ±${fmt(r.sd, r.def.dp)}</td></tr>`);
+    // 片方でしか測れなかった指標は「—」だけにする（測れなかったことは、改善でも後退でもない）
+    const a = Number.isFinite(p.mean), b = Number.isFinite(r.mean); if (!a && !b) continue;
+    rows.push(`<tr><td>${$t("{$0}・{$1}", VN[k], esc(r.def.label))}</td><td>${fmt(a ? p.mean : NaN, r.def.dp)}</td><td><b>${fmt(r.mean, r.def.dp)}</b></td>${a && b ? word(r.fs - A.formScore(p.mean, r.def)) : `<td class="muted">${$t('比べられません')}</td>`}<td>${a ? '±' + fmt(p.sd, r.def.dp) : '—'} → ${b ? '±' + fmt(r.sd, r.def.dp) : '—'}</td></tr>`);
   }
   if (prev && prev.checks) for (const c of checksNow()) { const a = prev.checks[c.id], b = c.score; if (a == null || b == null) continue;
     // 項目の内容が同じときだけ比べる（項目名を記録していない以前の記録とは比べない。項目の並びを変えたため）
-    const sig = prev.metrics && prev.metrics.check_sigs; if (!sig || sig[c.id] !== ckSig(c)) continue; rows.unshift(`<tr><td><b>${$t("重点{$0}", c.id)}</b> ${esc(c.title)}</td><td>${$t("{$0}点", a)}</td><td><b>${$t("{$0}点", b)}</b></td><td class="${b > a ? 'up' : b < a ? 'down' : ''}">${b > a ? $t('改善') : b < a ? $t('後退') : $t('維持')}</td><td>—</td></tr>`); }
+    const sig = prev.metrics && prev.metrics.check_sigs; if (!sig || sig[c.id] !== ckSig(c)) continue;
+    // 点は測れた項目だけで出すので、測れた項目が前回と違うときは、点の上下に意味がない
+    rows.unshift(`<tr><td><b>${$t("重点{$0}", c.id)}</b> ${esc(c.title)}</td><td>${$t("{$0}点", a)}</td><td><b>${$t("{$0}点", b)}</b></td>${ckHad(prev, c) === ckHas(c) ? word(b - a) : `<td class="muted" style="white-space:normal">${$t('測れた項目が前回と違うため、比べられません')}</td>`}<td>—</td></tr>`); }
   $('#pCmp').innerHTML = rows.length ? `<thead><tr><th>${$t("指標")}</th><th>${$t("前回")}</th><th>${$t("今回")}</th><th>${$t("判定")}</th><th>${$t("ばらつき")}</th></tr></thead><tbody>${rows.join('')}</tbody>` : '';
-  $('#pCmpNone').classList.toggle('hide', rows.length > 0);
-  if (prev && !rows.length) $('#pCmpNone').textContent = $t('前回の記録と同じ向きの解析がまだありません。');
+  $('#pCmpNone').textContent = joinS(!prev ? $t('保存した記録がまだありません。今回を保存すると、次回から比較できます。') : !rows.length && !nOld ? $t('前回の記録と同じ向きの解析がまだありません。') : '', nOld ? $t("前回の記録は、測り方を変える前（v2.4.0まで）のものです。{$0}項目は値の意味が違うため、比べていません。今回を保存すると、次回から比べられます。", nOld) : '');
 }
 // 1回の解析の記録（swing_results の1行の形。docs/data-mapping.md 2章）
 function frontFrom() { return st.shot.startsWith('serve') || strokeBack() ? 'back' : 'front'; }
@@ -1098,64 +1254,85 @@ function resultData() {
   const views = {};
   for (const k of doneViews()) { const s = st.v[k].res.sum; views[k] = { form: s.form, cons: s.cons, n: st.v[k].res.impacts.length, excluded: st.v[k].res.excl.filter(Boolean).length, metrics: Object.fromEntries(s.rows.map(r => [r.def.k, { mean: Number.isFinite(r.mean) ? +r.mean.toFixed(3) : null, sd: +r.sd.toFixed(3) }])) }; }
   const checks = Object.fromEntries(checksNow().map(c => [c.id, c.score]));
-  const ckT = Object.fromEntries(checksNow().map(c => [c.id, ckSig(c)]));
+  const ckT = Object.fromEntries(checksNow().map(c => [c.id, ckSig(c)])), ckH = Object.fromEntries(checksNow().map(c => [c.id, ckHas(c)]));
   const now = Date.now();
   // ①の映像をどちらから撮ったか（サーブはいつも後ろ）。①を解析していない記録には入れない
   const ff = views.front ? { front_from: frontFrom() } : {};
-  return { id: newId(), player_id: curPlayer(), analyzed_at: now, analyzed_on: ymd(now), shot: SHOT_CODE[st.shot], hand: st.hand, score: overallScore(checks), checks, metrics: { ...views, ...ff, check_sigs: ckT }, metrics_v: A.METRICS_V,
+  return { id: newId(), player_id: curPlayer(), analyzed_at: now, analyzed_on: ymd(now), shot: SHOT_CODE[st.shot], hand: st.hand, score: overallScore(checks), checks, metrics: { ...views, ...ff, check_sigs: ckT, check_has: ckH }, metrics_v: A.METRICS_V,
     goal: $('#pGoal').value.trim(), next: $('#pNext').value.trim(), memo: $('#pMemo').value.trim(), created: now };
 }
 function renderHistory() {
   if ($('#hPlayer') && !$('#hPlayer').options.length) fillPlayers();
-  const S = Store.results({ player: histPlayer() });
+  const hs = $('#hShot'); if (!hs.options.length) hs.innerHTML = `<option value="">${$t('すべての種目')}</option>` + Object.values(SHOT_CODE).map(c => `<option value="${c}">${esc(label('shot', c))}</option>`).join('');
+  const S = Store.results({ player: histPlayer(), shot: hs.value });
   $('#hNone').classList.toggle('hide', S.length > 0);
   $('#hTable').innerHTML = S.length ? `<thead><tr><th>${$t("日時")}</th><th>${$t("選手")}</th><th>${$t("種目")}</th><th>${$t("正面・後ろ フォーム/再現性")}</th><th>${$t("横 フォーム/再現性")}</th><th>${$t("重点チェック")}</th><th>${$t("次回テーマ")}</th><th></th></tr></thead><tbody>${S.slice().reverse().map(s => `<tr><td>${esc(fmtDate(new Date(s.analyzed_at)))}</td><td>${esc(playerName(s.player_id))}</td><td>${esc(label('shot', s.shot))}</td><td>${s.metrics.front ? `${s.metrics.front.form ?? '—'} / ${s.metrics.front.cons ?? '—'}` : '—'}</td><td>${s.metrics.side ? `${s.metrics.side.form ?? '—'} / ${s.metrics.side.cons ?? '—'}` : '—'}</td><td>${s.checks ? Object.entries(s.checks).map(([k, v]) => `${k}:${v ?? '—'}`).join(' ') : '—'}</td><td style="white-space:normal;text-align:left;min-width:12em">${esc(s.next || '')}</td><td><button data-del="${s.id}" aria-label="${$t("この記録を削除")}">${$t("削除")}</button></td></tr>`).join('')}</tbody>` : '';
+  // 推移のグラフは、1つの種目・1人の選手だけで描く（混ぜると、種目や人の違いが、上達や後退に見えてしまう）。しぼりこんでいないときは、今の種目・選手
+  const only = k => { const s = new Set(S.map(r => r[k])); return s.size === 1 ? [...s][0] : ''; };
+  const gs = hs.value || only('shot') || SHOT_CODE[st.shot], gp = histPlayer() || only('player_id') || curPlayer(), G = S.filter(r => r.shot === gs && r.player_id === gp);
+  $('#hCap').textContent = S.length ? $t("グラフ：{$0}・{$1}", label('shot', gs), playerName(gp)) : '';
   const cv = $('#hChart'), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (w) {
     cv.width = w * dpr; cv.height = h * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
-    const css = getComputedStyle(document.documentElement);
     x.fillStyle = cssColor('--mut'); x.font = '12px "Noto Sans JP", sans-serif';
-    if (S.length < 2) { x.fillText(S.length ? $t('記録が2回以上たまると推移を表示します') : '', 12, h / 2); }
+    if (G.length < 2) { x.fillText(S.length ? $t('記録が2回以上たまると推移を表示します') : '', 12, h / 2); }
     else {
-      const X = i => 30 + i / (S.length - 1) * (w - 50), Y = v => 12 + (1 - v / 100) * (h - 34);
+      const X = i => 30 + i / (G.length - 1) * (w - 50), Y = v => 12 + (1 - v / 100) * (h - 34), V3 = G.map(r => (r.metrics_v || 1) >= 3);
       x.strokeStyle = cssColor('--line'); [0, 50, 100].forEach(v => { x.beginPath(); x.moveTo(30, Y(v)); x.lineTo(w - 20, Y(v)); x.stroke(); x.fillText(v, 4, Y(v) + 4); });
-      [['front', '#1f5fae', $t('正面')], ['side', '#d8a50a', $t('横')]].forEach(([k, col, lab], j) => {
+      // 測り方を変えた所（v2.5.0）は、点数の意味が違うので、線をつながずに縦の点線で区切る
+      V3.forEach((b, i) => { if (!i || b === V3[i - 1]) return; const q = (X(i - 1) + X(i)) / 2, t = $t('測り方の変更'), tw = x.measureText(t).width; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(q, 12); x.lineTo(q, Y(0)); x.stroke(); x.setLineDash([]); x.fillText(t, Math.max(30, Math.min(w - 20 - tw, q + 4 + tw > w - 20 ? q - 4 - tw : q + 4)), Y(0) - 6); });
+      // ①の向き：サーブは後ろ、ストロークは撮った位置（正面・後ろ）
+      const from = new Set(G.filter(r => r.metrics.front).map(r => r.metrics.front_from || (gs.startsWith('serve') ? 'back' : 'front'))), fl = from.size > 1 ? $t('正面・後ろ') : from.has('back') ? $t('後ろ') : $t('正面');
+      [['front', '#1f5fae', fl], ['side', '#d8a50a', $t('横')]].forEach(([k, col, lab], j) => {
         // 再現性が無い記録（3球未満）はフォームだけ、両方無ければ点を打たない（v2.3.0）
         const val = v => v.form != null && v.cons != null ? (v.form + v.cons) / 2 : v.form != null ? v.form : v.cons;
-        const pts = S.map((s, i) => s.metrics[k] && val(s.metrics[k]) != null ? [X(i), Y(val(s.metrics[k]))] : null);
-        x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2; x.beginPath(); let m = false;
-        pts.forEach(p => { if (!p) return; m ? x.lineTo(...p) : x.moveTo(...p); m = true; }); x.stroke();
+        const pts = G.map((s, i) => s.metrics[k] && val(s.metrics[k]) != null ? [X(i), Y(val(s.metrics[k])), V3[i]] : null);
+        x.strokeStyle = col; x.fillStyle = col; x.lineWidth = 2; x.beginPath(); let last = null;
+        pts.forEach(p => { if (!p) return; last && last[2] === p[2] ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); last = p; }); x.stroke();
         pts.forEach(p => { if (p) { x.beginPath(); x.arc(p[0], p[1], 3.5, 0, 7); x.fill(); } });
-        x.fillText(w < 520 ? lab : $t('{$0}（フォームと再現性の平均）', lab), 40 + j * (w < 520 ? 60 : 200), h - 6);
+        x.fillText(w < 520 ? lab : $t('{$0}（フォームと再現性の平均）', lab), 40 + j * (w < 520 ? 80 : 240), h - 6);
       });
     }
   }
   renderDataWarn();
 }
+// 解析品質の記録（ヒヤリハット）。同じ動画を解析し直したら、前の分と置きかえる。お知らせだけのもの（揺れの補正がうまくいった・後ろから撮った）は入れない
 function logQuality(V) {
-  for (const q of V.res.quality) store.qlog.push({ date: nowLabel(), view: V.view, vlabel: $t("{$0}・{$1}", A.SHOTS[st.shot].name, VN[V.view]), ...q });
-  store.qlog = store.qlog.slice(-200); persist(); renderQlog();
+  const shot = st.shot, pos = V.view === 'side' ? 'side' : frontFrom(), Q = V.res.quality.filter(q => !q.info), same = x => x.vid && x.vid === V.vid && x.view === V.view && x.shot === shot;
+  store.qlog = store.qlog.filter(x => !same(x)).concat(Q.map(q => ({ date: nowLabel(), vid: V.vid, view: V.view, shot, vlabel: $t("{$0}・{$1}", A.SHOTS[shot].name, VN[V.view]), ...q }))).slice(-200);
+  store.runs = store.runs.filter(x => !same(x)).concat({ at: Date.now(), vid: V.vid, view: V.view, shot, pos, types: Q.map(q => q.type) }).slice(-60);
+  persist(); renderQlog();
 }
 function renderQlog() {
-  const L = store.qlog;
-  if (!L.length) { $('#qLog').innerHTML = '<li>' + $t('記録はまだありません。') + '</li>'; return; }
-  const cnt = {}; L.forEach(q => cnt[q.type] = (cnt[q.type] || 0) + 1);
-  const alerts = Object.entries(cnt).filter(([, c]) => c >= 3).map(([t, c]) => `<li><b>${$t("再発注意：{$0}が{$1}回", esc(t), c)}</b>　${$t("撮影ガイドを見直すか、撮影位置を固定しましょう。")}</li>`);
-  $('#qLog').innerHTML = alerts.join('') + L.slice(-8).reverse().map(q => `<li><span class="muted">${$t("{$0}・{$1}・重要度{$2}", esc(q.date), esc(q.vlabel || ''), esc($t(q.sev)))}</span><br><b>${esc($t(q.type))}</b>　${esc(q.text)}</li>`).join('');
+  const L = store.qlog, al = []; $('#qClear').classList.toggle('hide', !L.length);
+  // 再発注意：同じ位置から撮った別々の動画で、いちばん新しいものから3本以上続いたときだけ。次の動画で直っていれば消える
+  for (const pos of ['front', 'back', 'side']) {
+    const R = store.runs.filter(r => r.pos === pos).sort((a, b) => b.at - a.at);
+    for (const t of new Set(R.length ? R[0].types : [])) { let n = 0; while (n < R.length && R[n].types.includes(t)) n++; if (n >= 3) al.push(`<li><b>${$t("再発注意：{$0}が{$1}の動画で{$2}本続いています", esc($t(t)), esc(label('view', pos === 'back' ? 'back_view' : pos)), n)}</b>　${/^(スイング数不一致|球数の設定より多い動き)$/.test(t) ? $t("画面の上の「球数」を、撮った球の数に合わせましょう。") : $t("撮影ガイドを見直すか、撮影位置を固定しましょう。")}</li>`); }
+  }
+  $('#qLog').innerHTML = !L.length ? '<li>' + $t('記録はまだありません。') + '</li>' : al.join('') + L.slice(-8).reverse().map(q => `<li><span class="muted">${$t("{$0}・{$1}・重要度{$2}", esc(q.date), esc(q.vlabel || ''), esc($t(q.sev)))}</span><br><b>${esc($t(q.type))}</b>　${esc(q.text)}</li>`).join('');
 }
+$('#qClear').addEventListener('click', e => {
+  const b = e.target; if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = $t('もう一度押すと消去'); return; }
+  b.dataset.armed = ''; b.textContent = $t('品質ログを消去'); store.qlog = []; store.runs = []; persist(); renderQlog();
+});
 
 // ---------- 書き出し ----------
+// 選手名（1人チームで名前を付けていないときは空）。レポート・数値・ファイルの名前に入れて、だれの記録か分かるようにする
+const whoName = () => { const id = curPlayer(); return (id === store.self.id ? store.self.name : (rosterPlayers().find(p => p.id === id) || {}).name) || ''; };
+const fileName = (kind, ext) => [A.SHOTS[st.shot].slug, kind, whoName().replace(/[\s\\/:*?"<>|.]+/g, '_'), today()].filter(Boolean).join('-') + '.' + ext;
 function csvText() {
-  const L = [[$t('向き'), $t('指標'), $t('単位'), ...Array.from({ length: 12 }, (_, i) => $t("{$0}球", i + 1)), $t('平均'), $t('ばらつき(SD)'), $t('目安下限'), $t('目安上限'), $t('判定')]];
+  const n = Math.max(12, ...doneViews().map(k => st.v[k].res.impacts.length)), at = nowLabel(), who = whoName(), sh = A.SHOTS[st.shot].name;
+  const L = [[$t('向き'), $t('指標'), $t('単位'), ...Array.from({ length: n }, (_, i) => $t("{$0}球", i + 1)), $t('平均'), $t('ばらつき(SD)'), $t('目安下限'), $t('目安上限'), $t('判定'), $t('日時'), $t('選手'), $t('種目')]];
   for (const k of doneViews()) for (const r of st.v[k].res.sum.rows) {
-    const ex = st.v[k].res.excl, vals = Array.from({ length: 12 }, (_, i) => r.vals[i] != null && Number.isFinite(r.vals[i]) ? r.vals[i].toFixed(3) + (ex[i] ? $t('（除外）') : '') : '');
-    L.push([VN[k], r.def.label, r.def.unit, ...vals, fmt(r.mean, 3), r.sd.toFixed(3), r.def.range ? r.def.range[0] : '', r.def.range ? r.def.range[1] : '', r.def.range ? { ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge] : $t('参考')]);
+    const ex = st.v[k].res.excl, vals = Array.from({ length: n }, (_, i) => r.vals[i] != null && Number.isFinite(r.vals[i]) ? r.vals[i].toFixed(3) + (ex[i] ? $t('（除外）') : '') : '');
+    L.push([VN[k], r.def.label, r.def.unit, ...vals, fmt(r.mean, 3), r.sd.toFixed(3), r.def.range ? r.def.range[0] : '', r.def.range ? r.def.range[1] : '', !r.def.range ? $t('参考') : !Number.isFinite(r.mean) ? '—' : { ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge], at, who, sh]);
   }
   L.push([]); L.push([$t('重点チェック'), $t('項目'), $t('得点')]); checksNow().forEach(c => L.push([$t('重点{$0}', c.id), c.title, c.score ?? '']));
   return '﻿' + L.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
 }
 function plainText() {
-  const out = [$t("{$0} スイング解析 {$1}（{$2}）", A.SHOTS[st.shot].name, nowLabel(), label('hand', st.hand))];
+  const out = [$t("{$0} スイング解析 {$1}（{$2}）", A.SHOTS[st.shot].name, nowLabel(), label('hand', st.hand))]; if (whoName()) out.push($t('選手：{$0}', whoName()));
   for (const k of doneViews()) { const s = st.v[k].res.sum; const ne = st.v[k].res.excl.filter(Boolean).length; out.push('', $t("■{$0}　フォーム {$1} / 再現性 {$2}（集計{$3}球{$4}）", VN[k], s.form ?? '—', s.cons ?? '—', st.v[k].res.impacts.length - ne, ne ? $t("・除外{$0}球", ne) : '')); s.rows.forEach(r => out.push($t("・{$0}：{$1}（±{$2}）{$3}", r.def.label, cv(r.def, r.mean, st.v[k].res, true), cv(r.def, r.sd, st.v[k].res, true), unitOf(r.def, st.v[k].res)))); }
   out.push('', $t('■重点チェック')); checksNow().forEach(c => out.push($t("{$0}. {$1}：{$2}点 {$3}", c.id, c.title, c.score ?? '—', c.msgs[0] ? '— ' + c.msgs[0] : '')));
   out.push('', $t('■改善ポイント')); allIssues().slice(0, 3).forEach((i, n) => out.push(`${n + 1}. [${VN[i.view]}] ${i.text}`));
@@ -1165,12 +1342,12 @@ function plainText() {
 function reportHtml() {
   const sec = doneViews().map(k => {
     const V = st.v[k], s = V.res.sum;
-    const ne = V.res.excl.filter(Boolean).length; return `<h2>${$t("{$0}　フォーム {$1} / 再現性 {$2}", VN[k], s.form ?? '—', s.cons ?? '—')}</h2><p>${$t("集計に使用：{$0}球{$1}", V.res.impacts.length - ne, ne ? $t("（除外：{$0}）", V.res.excl.map((e, i) => e ? $t('{$0}球目', i + 1) : '').filter(Boolean).join('、')) : '')}</p><div class="th">${V.thumbs.map((u, i) => u ? `<figure${V.res.excl[i] ? ' style="opacity:.45"' : ''}><img src="${u}"><figcaption>${$t("{$0}球目{$1}", i + 1, V.res.excl[i] ? $t('（除外）') : '')}</figcaption></figure>` : '').join('')}</div>
-    <table><tr><th>${$t("指標")}</th><th>${$t("平均")}</th><th>${$t("ばらつき")}</th><th>${$t("目安")}</th><th>${$t("判定")}</th></tr>${s.rows.map(r => `<tr><td>${$t("{$0}（{$1}）", esc(r.def.label), esc(unitOf(r.def, V.res)))}</td><td>${cv(r.def, r.mean, V.res, true)}</td><td>±${cv(r.def, r.sd, V.res, true)}</td><td>${r.def.range ? r.def.range.map(v => cv(r.def, v, V.res, true)).join('〜') : '—'}</td><td>${r.def.range ? { ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge] : $t('参考')}</td></tr>`).join('')}</table>`;
+    const ne = V.res.excl.filter(Boolean).length; return `<h2>${$t("{$0}　フォーム {$1} / 再現性 {$2}", VN[k], s.form ?? '—', s.cons ?? '—')}</h2><p>${$t("集計に使用：{$0}球{$1}", V.res.impacts.length - ne, ne ? $t("（除外：{$0}）", V.res.excl.map((e, i) => e ? $t('{$0}球目', i + 1) : '').filter(Boolean).join('、')) : '')}</p><div class="th">${V.res.impacts.map(k => V.pics.get(picKey(V, k))).map((u, i) => u ? `<figure${V.res.excl[i] ? ' style="opacity:.45"' : ''}><img src="${u}"><figcaption>${$t("{$0}球目{$1}", i + 1, V.res.excl[i] ? $t('（除外）') : '')}</figcaption></figure>` : '').join('')}</div>
+    <table><tr><th>${$t("指標")}</th><th>${$t("平均")}</th><th>${$t("ばらつき")}</th><th>${$t("目安")}</th><th>${$t("判定")}</th></tr>${s.rows.map(r => `<tr><td>${$t("{$0}（{$1}）", esc(r.def.label), esc(unitOf(r.def, V.res)))}</td><td>${cv(r.def, r.mean, V.res, true)}</td><td>±${cv(r.def, r.sd, V.res, true)}</td><td>${r.def.range ? r.def.range.map(v => cv(r.def, v, V.res, true)).join('〜') : '—'}</td><td>${!r.def.range ? $t('参考') : Number.isFinite(r.mean) ? { ok: $t('良好'), lo: $t('低め'), hi: $t('高め') }[r.judge] : '—'}</td></tr>`).join('')}</table>`;
   }).join('');
   return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${$t("{$0} スイング解析レポート", esc(A.SHOTS[st.shot].name))}</title><style>body{font:15px/1.6 "Noto Sans JP",system-ui,sans-serif;color:#0f1e33;max-width:860px;margin:24px auto;padding:0 16px}h1{border-bottom:4px solid #1f5fae;padding-bottom:6px}h2{margin-top:28px;color:#1f5fae}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #dbe3ee;padding:6px 8px;text-align:right}td:first-child,th:first-child{text-align:left}.th{display:flex;gap:8px;flex-wrap:wrap}.th figure{margin:0;width:150px}.th img{width:100%;border-radius:6px;background:#000}figcaption{font-size:12px;text-align:center}li{margin:4px 0}.n{color:#53627a;font-size:13px}@media print{h2{break-before:auto}}</style></head><body>
-  <h1>${$t("{$0} スイング解析レポート", esc(A.SHOTS[st.shot].name))}</h1><p>${esc(nowLabel())}　${label('hand', st.hand)}</p>
-  <h2>${$t("重点チェック")}</h2><table><tr><th>${$t("項目")}</th><th>${$t("得点")}</th><th>${$t("コメント")}</th></tr>${checksNow().map(c => `<tr><td>${c.id}. ${esc(c.title)}</td><td>${c.score ?? '—'}</td><td style="text-align:left">${esc(c.msgs[0] || (c.status === 'na' ? $t('未解析') : $t('よくできています')))}</td></tr>`).join('')}</table>
+  <h1>${$t("{$0} スイング解析レポート", esc(A.SHOTS[st.shot].name))}</h1><p>${esc(nowLabel())}　${whoName() ? esc($t('選手：{$0}', whoName())) + '　' : ''}${label('hand', st.hand)}</p>
+  <h2>${$t("重点チェック")}</h2><table><tr><th>${$t("項目")}</th><th>${$t("得点")}</th><th>${$t("コメント")}</th></tr>${checksNow().map(c => `<tr><td>${c.id}. ${esc(c.title)}</td><td>${c.score ?? '—'}</td><td style="text-align:left">${esc(c.msgs[0] || (c.status === 'na' ? naWhy(c) : $t('よくできています')))}</td></tr>`).join('')}</table>
   <h2>${$t("改善ポイント")}</h2><ol>${allIssues().slice(0, 3).map(i => `<li>[${VN[i.view]}] ${esc(i.text)}</li>`).join('') || '<li>' + $t('大きな課題なし') + '</li>'}</ol>
   <h2>${$t("練習記録（PDCA）")}</h2><p><b>${$t("今回の目標：")}</b>${esc($('#pGoal').value)}<br><b>${$t("次回のテーマ：")}</b>${esc($('#pNext').value)}<br><b>${$t("メモ：")}</b>${esc($('#pMemo').value)}</p>
   ${sec}<p class="n">${$t("判定の目安は暫定値（コーチ監修前）。2D映像からの推定のため、回旋角などは目安です。ブラウザの印刷機能でPDFとして保存できます。")}</p></body></html>`;
@@ -1199,8 +1376,9 @@ async function save(filename, data) {
   try { await d.save({ filename, data }); $('#xMsg').textContent = $t('保存しました。'); return 'ok'; }
   catch (e) { $('#xMsg').textContent = e && e.code === 'declined' ? $t('保存をキャンセルしました。') : $t('保存できませんでした（{$0}）。テキストでコピーをお使いください。', e && e.code || e); return e && e.code === 'declined' ? 'declined' : 'error'; }
 }
-$('#xHtml').addEventListener('click', () => save(`${A.SHOTS[st.shot].slug}-report-${today()}.html`, reportHtml()));
-$('#xCsv').addEventListener('click', () => save(`${A.SHOTS[st.shot].slug}-metrics-${today()}.csv`, csvText()));
+// 球の画像がまだそろっていなければ、作り終わるのを待ってから書き出す
+$('#xHtml').addEventListener('click', async () => { await Promise.all(doneViews().map(k => fillPics(st.v[k]))); save(fileName('report', 'html'), reportHtml()); });
+$('#xCsv').addEventListener('click', () => save(fileName('metrics', 'csv'), csvText()));
 $('#xCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(plainText()); $('#xMsg').textContent = $t('コピーしました。'); } catch (e) { $('#xMsg').textContent = $t('コピーできませんでした。'); } });
 $('#pNext').addEventListener('input', () => { nextEdited = true; });
 $('#pSave').addEventListener('click', () => {
@@ -1267,18 +1445,23 @@ $('#hTable').addEventListener('click', e => {
 
 // ---------- 設定・タブ ----------
 function markTabs() { for (const k of ['front', 'side']) $('#t-' + k).classList.toggle('done', !!(st.v[k] && st.v[k].res)); }
+const TABS = ['front', 'side', 'report', 'compare'], curTab = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : 'front'; };
+// 画面の下に出す短い知らせ（押すと、その結果へ移る）
+let toastTm = 0;
+function toast(text, href) { const e = $('#toast'), a = $('a', e); a.textContent = text; a.href = href; e.classList.remove('hide'); clearTimeout(toastTm); toastTm = setTimeout(() => e.classList.add('hide'), 12000); }
 function route() {
-  const h = (location.hash || '#front').slice(1), cur = ['front', 'side', 'report', 'compare'].includes(h) ? h : 'front';
+  const cur = curTab(); $('#toast').classList.add('hide');
+  for (const V of Object.values(st.v)) if (V.view !== cur && !V.run && !V.rec) V.video.pause(); // 見ていないタブの動画は止める
   if (CMP) { if (cur === 'compare') CMP.open(); else CMP.close(); }
-  for (const k of ['front', 'side', 'report', 'compare']) { $('#v-' + k).classList.toggle('hide', k !== cur); const t = $('#t-' + k); cur === k ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }
+  for (const k of TABS) { $('#v-' + k).classList.toggle('hide', k !== cur); const t = $('#t-' + k); cur === k ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'); }
   if (cur === 'report') { renderReport(); renderHistory(); renderQlog(); renderAcc(); renderAnn(); }
 }
 addEventListener('hashchange', route);
-const setHand = h => { st.hand = h; if (curPlayer() === store.self.id && store.self.hand !== h) { store.self.hand = h; persist(); } $('#hR').setAttribute('aria-pressed', h === 'right'); $('#hL').setAttribute('aria-pressed', h === 'left'); for (const k of doneViews()) recompute(st.v[k], st.v[k].res.impacts, st.v[k].res.excl); try { localStorage.setItem('fh-hand', h); } catch (e) {} };
+const setHand = h => { st.hand = h; if (curPlayer() === store.self.id && store.self.hand !== h) { store.self.hand = h; persist(); } $('#hR').setAttribute('aria-pressed', h === 'right'); $('#hL').setAttribute('aria-pressed', h === 'left'); for (const k of doneViews()) rejudge(st.v[k]); try { localStorage.setItem('fh-hand', h); } catch (e) {} };
 $('#hR').addEventListener('click', () => setHand('right'));
 $('#hL').addEventListener('click', () => setHand('left'));
 $('#mode').addEventListener('change', e => { st.mode = e.target.value; });
-$('#exp').addEventListener('change', e => { st.expected = Math.max(1, Math.min(12, +e.target.value || 5)); e.target.value = st.expected; paintHowto(); });
+$('#exp').addEventListener('change', e => { st.expected = Math.max(1, Math.min(12, +e.target.value || 5)); e.target.value = st.expected; paintHowto(); for (const k of doneViews()) rejudge(st.v[k]); });
 try { const h = localStorage.getItem('fh-hand'); if (h === 'left') { st.hand = 'left'; $('#hR').setAttribute('aria-pressed', false); $('#hL').setAttribute('aria-pressed', true); } } catch (e) {}
 try { const sv = localStorage.getItem('fh-shot'); if (A.SHOTS[sv]) { st.shot = sv; $('#shot').value = sv; } } catch (e) {}
 $('#player').addEventListener('change', e => {
@@ -1288,7 +1471,7 @@ $('#player').addEventListener('change', e => {
   if (h && h !== st.hand) setHand(h); // 名簿の利き手を初期値に
   refillGoal(); if (doneViews().length) renderReport();
 });
-$('#hPlayer').addEventListener('change', () => renderHistory());
+for (const s of ['#hPlayer', '#hShot']) $(s).addEventListener('change', () => renderHistory());
 $('#rsInBtn').addEventListener('click', () => $('#rsIn').click());
 $('#rsIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -1315,7 +1498,7 @@ const refillGoal = () => { const v = $('#pGoal').value; if (v === goalAuto || (S
 fillGoal();
 A.setOverrides(store.overrides);
 try { const hv = +localStorage.getItem('fh-height'); if (hv) { st.height = hv; $('#hgt').value = hv; } } catch (e) {}
-$('#hgt').addEventListener('change', e => { const v = Math.round(+e.target.value); st.height = v >= 100 && v <= 220 ? v : 0; e.target.value = st.height || ''; try { localStorage.setItem('fh-height', st.height); } catch (x) {} for (const k of doneViews()) recompute(st.v[k], st.v[k].res.impacts, st.v[k].res.excl); });
+$('#hgt').addEventListener('change', e => { const v = Math.round(+e.target.value); st.height = v >= 100 && v <= 220 ? v : 0; e.target.value = st.height || ''; try { localStorage.setItem('fh-height', st.height); } catch (x) {} for (const k of doneViews()) rejudge(st.v[k]); });
 buildView('front'); buildView('side'); paintTabs(); route(); renderQlog();
 $('#shot').addEventListener('change', e => {
   // 保存していない解析結果があるときは、同じ種目をもう一度選ぶまで切り替えない（選びまちがいで結果が消えるため。v2.4.0）
@@ -1334,8 +1517,10 @@ async function renderAnn() {
   const c = await ANN.count();
   $('#annSum').textContent = c.frames ? $t("記録済み：{$0}コマ（スイング{$1}本分）。ボールあり{$2}コマ、ラケットあり{$3}コマ。", c.frames, c.seqs, c.balls, c.rackets) : $t('まだ記録がありません。各解析画面の「ボール・ラケットの位置を記録する」から記録できます。');
 }
-try { CMP = initCompare({ $, esc, st, VN, A, drawSkel, nearest, save, today }); if (location.hash === '#compare') CMP.open(); } catch (e) { console.error(e); }
-try { ANN = initAnnotate({ $, esc, st, A, save, today, nowLabel, seek, onChange: renderAnn }); } catch (e) { console.error(e); }
+// ほかの部品が動画の位置を借りるときは、球の画像を作り終わるのを待つ（同時に動かすと、違うコマが写る）
+const seekFor = async (v, t) => { const V = Object.values(st.v).find(x => x.video === v); if (V && V.picP) await V.picP; return seek(v, t); };
+try { CMP = initCompare({ $, esc, st, VN, A, drawSkel, save, today }); if (location.hash === '#compare') CMP.open(); } catch (e) { console.error(e); }
+try { ANN = initAnnotate({ $, esc, st, A, save, today, nowLabel, seek: seekFor, onChange: renderAnn }); } catch (e) { console.error(e); }
 $('#annExp').addEventListener('click', async () => { $('#annMsg').textContent = $t('ZIPを作成中…'); try { const r = await ANN.exportZip(); $('#annMsg').textContent = r === 'ok' ? $t('保存しました。') : r === 'declined' ? $t('保存をキャンセルしました。') : r === 'none' ? $t('まだ記録がありません。') : $t('書き出せませんでした。'); } catch (e) { $('#annMsg').textContent = $t('書き出せませんでした：{$0}', e && e.message || e); } });
 $('#annClr').addEventListener('click', async e => { const b = e.target; if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = $t('もう一度押すと消去'); return; } await ANN.clear(); b.dataset.armed = ''; b.textContent = $t('学習用データを消去'); $('#annMsg').textContent = $t('消去しました。'); });
 // ---------- ラケットを測る ----------
@@ -1347,7 +1532,7 @@ try {
 $('#rkBtn').addEventListener('click', () => RK && RK.open());
 paintRk();
 // ---------- 3D化（2台同時撮影） ----------
-try { THR = initThree({ $, esc, st, A, save, today, VN, seek, loadRacket, openRacket: () => RK && RK.open() }); } catch (e) { console.error(e); }
+try { THR = initThree({ $, esc, st, A, save, today, VN, seek: seekFor, loadRacket, openRacket: () => RK && RK.open() }); } catch (e) { console.error(e); }
 // ---------- 撮影モード ----------
 let CAP = null;
 async function capDetect(video) {
@@ -1378,7 +1563,7 @@ if (!IN_ARTIFACT && 'serviceWorker' in navigator && (location.protocol === 'http
   $('#instX').addEventListener('click', () => { $('#inst').classList.add('hide'); try { localStorage.setItem('fh-inst-x', '1'); } catch (e) {} });
   addEventListener('appinstalled', () => $('#inst').classList.add('hide'));
 }
-window.__fh = { st, recompute, A, findBalls, seek, THR: () => THR, scanFrame, resetScan: () => { prevGray = null; refGray = null; camCum = [0, 0, 0]; } };
+window.__fh = { st, recompute, rejudge, A, findBalls, seek, THR: () => THR, scanFrame, resetScan: () => { prevGray = null; refGray = null; camCum = [0, 0, 0]; } };
 }
 </script>
 </body>
