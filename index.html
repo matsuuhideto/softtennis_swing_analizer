@@ -75,7 +75,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <label>選手 <select id="player" aria-describedby="playerNote"></select></label>
       <span class="seg" role="group" aria-label="利き手"><button id="hR" aria-pressed="true">右利き</button><button id="hL" aria-pressed="false">左利き</button></span>
       <label>解析モード <select id="mode"><option value="std">標準</option><option value="fine">精密（60コマ/秒）</option><option value="fast">高速（軽量モデル）</option></select></label>
-      <label>球数 <input id="exp" type="number" min="1" max="12" value="5" style="width:72px"></label>
+      <label>球数 <select id="exp" autocomplete="off"><option value="0">自動</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
       <label>身長 <input id="hgt" type="number" min="100" max="220" step="1" placeholder="未入力" style="width:96px"> cm</label>
       <span class="rkSet">ラケット <b id="rkVal">未登録</b> <button id="rkBtn">測る</button></span>
     </div>
@@ -305,22 +305,22 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px;border-top:1px solid 
   <div class="wrap"><p class="langRow hide"><label>言語 / Language <select id="langSel"></select></label></p>姿勢推定：Google MediaPipe Pose Landmarker（端末内で実行）。2D映像からの推定のため、回旋角などは目安です。記録はこのブラウザ内にだけ保存されます。</div></footer>
 
 <script type="module">
-import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=02d65468';
-import * as A from './lib/analysis.mjs?v=02d65468';
-import { Store, LSK } from './lib/store.mjs?v=02d65468';
-import { newId, ymd } from './lib/ids.mjs?v=02d65468';
-import { overallScore } from './lib/migrate.mjs?v=02d65468';
-import { SHOT_CODE, label } from './lib/enums.mjs?v=02d65468';
-import { parseRoster } from './lib/roster.mjs?v=02d65468';
+import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=4fb2e0c9';
+import * as A from './lib/analysis.mjs?v=4fb2e0c9';
+import { Store, LSK } from './lib/store.mjs?v=4fb2e0c9';
+import { newId, ymd } from './lib/ids.mjs?v=4fb2e0c9';
+import { overallScore } from './lib/migrate.mjs?v=4fb2e0c9';
+import { SHOT_CODE, label } from './lib/enums.mjs?v=4fb2e0c9';
+import { parseRoster } from './lib/roster.mjs?v=4fb2e0c9';
 // 静的なHTMLの文言（<template> の中も含む）を、選んだ言語に訳す（日本語のときは何もしない）
 translateDom(document);
-import { initCapture } from './lib/capture.mjs?v=02d65468';
-import * as M from './lib/motion.mjs?v=02d65468';
-import { initAnnotate } from './lib/annotate.mjs?v=02d65468';
-import { initPick } from './lib/pick.mjs?v=02d65468';
-import { initCompare } from './lib/compare.mjs?v=02d65468';
-import { initRacket, loadRacket } from './lib/racket.mjs?v=02d65468';
-import { initThree } from './lib/three-ui.mjs?v=02d65468';
+import { initCapture } from './lib/capture.mjs?v=4fb2e0c9';
+import * as M from './lib/motion.mjs?v=4fb2e0c9';
+import { initAnnotate } from './lib/annotate.mjs?v=4fb2e0c9';
+import { initPick } from './lib/pick.mjs?v=4fb2e0c9';
+import { initCompare } from './lib/compare.mjs?v=4fb2e0c9';
+import { initRacket, loadRacket } from './lib/racket.mjs?v=4fb2e0c9';
+import { initThree } from './lib/three-ui.mjs?v=4fb2e0c9';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -341,7 +341,7 @@ const unsaved = () => doneViews().length > 0 && !sameAnalysis();
   const sel = document.getElementById('langSel');
   if (sel && LANGS.length > 1) { sel.innerHTML = LANGS.map(l => `<option value="${l.code}"${l.code === LANG ? ' selected' : ''}>${l.name}</option>`).join(''); sel.closest('.langRow').classList.remove('hide'); sel.addEventListener('change', () => setLang(sel.value)); }
 }
-const st = { hand: 'right', mode: 'std', expected: 5, shot: 'fore', height: 0, frontFrom: 'front', v: {} };
+const st = { hand: 'right', mode: 'std', expected: 0, /* 球数。0＝自動で数える */ shot: 'fore', height: 0, frontFrom: 'front', v: {} };
 try { if (localStorage.getItem('fh-front-from') === 'back') st.frontFrom = 'back'; } catch (e) {}
 // ストロークの①は「正面」または「後ろ」から撮れる
 const strokeBack = () => !st.shot.startsWith('serve') && st.frontFrom === 'back';
@@ -516,7 +516,7 @@ function paintLabels(V) {
 // 撮り方の案内：1台か2台か、今どこまでそろっているかに合わせて表示を変える
 function paintHowto() {
   const F = st.v.front, S = st.v.side; if (!F || !S) return;
-  const n = +($('#exp') && $('#exp').value) || 5, a = VN.front, b = VN.side;
+  const n = st.expected || 5, a = VN.front, b = VN.side;
   const paired = F.url && S.url && F.sync && S.sync && F.sync.syncId === S.sync.syncId;
   const mixed = F.url && S.url && !paired && (F.sync || S.sync);
   for (const V of [F, S]) {
@@ -525,7 +525,7 @@ function paintHowto() {
     let cls = '', html;
     if (paired) {
       cls = 'ok';
-      html = `<b>${$t("✓ 2台同時撮影で「{$0}」と「{$1}」の両方がそろいました", esc(a), esc(b))}</b><p>${$t("{$0}からの撮影を別に行う必要はありません（同じ{$1}球を両方向から見ています）。", esc(b), n)}</p><ol><li>${$t("①{$0}・②{$1}のタブで、それぞれ「この動画を解析する」を押す", esc(a), esc(b))}</li><li>${$t("トスが乱れた球は、解析結果の一覧で「除外」にする（どちらかのタブで除外すると、もう一方の同じ球も自動で除外されます）")}</li><li>${$t("「レポート」タブで結果を確認（3Dも計算できます）")}</li></ol>`;
+      html = `<b>${$t("✓ 2台同時撮影で「{$0}」と「{$1}」の両方がそろいました", esc(a), esc(b))}</b><p>${$t("{$0}からの撮影を別に行う必要はありません（同じ球を両方向から見ています）。", esc(b))}</p><ol><li>${$t("①{$0}・②{$1}のタブで、それぞれ「この動画を解析する」を押す", esc(a), esc(b))}</li><li>${$t("トスが乱れた球は、解析結果の一覧で「除外」にする（どちらかのタブで除外すると、もう一方の同じ球も自動で除外されます）")}</li><li>${$t("「レポート」タブで結果を確認（3Dも計算できます）")}</li></ol>`;
       const ang = F.sync.angle ?? S.sync.angle;
       if (Number.isFinite(ang)) { html += `<p>${$t("撮影時の2台の角度（推定）：約{$0}°　{$1}", Math.round(ang), ang >= 70 ? $t('（ほぼ直角で、良い置き方です）') : $t("（直角より小さいため、{$0}の判定がずれている可能性があります）", esc(b)))}</p>`; if (ang < 70) cls = 'warn'; }
       if (V === S) html += `<p class="muted">${$t("この動画は子機で撮影したものです。{$0}の判定は真横から撮った前提なので、子機が斜めに置かれていた場合は{$1}の数値がずれることがあります。", esc(b), esc(b))}</p>`;
@@ -874,21 +874,22 @@ const look = (V, raw) => A.analyzeView(V.view, raw, V.W, V.H, st.hand, st.expect
 async function analyze(V, id) {
   const sleepOk = stayAwake(), t0 = performance.now();
   try {
-    V.cam0 = null; const S = await scanner(V, id), dur = S.dur, { fine, P } = S, [pre, post] = padOf(), all = [[0, dur - 0.01]], nF = dur / fine;
+    V.cam0 = null; const S = await scanner(V, id), dur = S.dur, { fine, P } = S, [pre, post] = padOf(), all = [[0, dur - 0.01]], nF = dur / fine, guess = dur / COARSE + (st.expected || dur / 5) * (pre + post) / fine; // 球数が自動のときの作業量は、5秒に1球とみて見積もる
     let raw, how, ok = null, seen = 0;
     try {
       if (!Number.isFinite(dur) || window.__forcePlay) { raw = await S.play(dur); how = 'play'; } // __forcePlay・__forceFull はテスト用
-      else if (dur < 6 || window.__forceFull || dur / COARSE + st.expected * (pre + post) / fine >= nF * 0.9) { P.total = nF; raw = await S.read(all, fine, $t('解析中')); how = 'full'; }
+      else if (dur < 6 || window.__forceFull || guess >= nF * 0.9) { P.total = nF; raw = await S.read(all, fine, $t('解析中')); how = 'full'; }
       else {
         // ① 粗く（1秒に10コマ）
-        P.total = dur / COARSE + st.expected * (pre + post) / fine;
+        P.total = guess;
         raw = await S.read(all, COARSE, $t('解析中（1/2：インパクトを探しています）'));
         let R = look(V, raw); seen = R.autoT.length + R.extra; ok = []; how = 'two';
         // ② 打球の前後だけ細かく。次の候補（球数の設定より多い動き。球が足りないときは、弱い動きと、骨格が見えなかった所）は、動きの速さが分かるだけの短い範囲を調べる
+        // 球数が自動のときは、打球かもしれない動きをすべて（extraT）と、骨格が短いあいだ（1秒まで）見えなかった所を調べる
         // 粗く見ると速さが小さく出るので、どれが打球かは、細かく見た速さで決め直す。候補が打球に変わったら、次の回でその前後全体を調べる
         for (let i = 0; i < 3; i++) {
           const few = R.autoT.length < st.expected, x = [...R.autoT.map(t => [t - pre, t + post]), ...(few ? R.weakT : R.extraT).map(t => [t - 0.35, t + 0.35])];
-          if (few) for (const f of raw) if (!f.lm) x.push([f.t - 0.3, f.t + 0.3]);
+          if (few || !st.expected) for (const [a, b] of joinR(raw.filter(f => !f.lm).map(f => [f.t - 0.01, f.t + 0.01]))) if (few || b - a < 1) x.push([a - 0.29, b + 0.29]);
           let need = joinR(x.map(([a, b]) => [Math.max(0, a), Math.min(all[0][1], b)])); if (sumR(joinR([...ok, ...need])) > dur * 0.8) need = all;
           need = lessR(need, ok); if (!need.length) break;
           P.total = P.done + sumR(need) / fine;
@@ -907,7 +908,7 @@ async function analyze(V, id) {
     const inh = V.res.excl.filter(Boolean).length, PO = partnerOf(V), nImp = V.res.autoT.length;
     const note = how === 'play' ? $t('（この動画は長さの情報がない、またはコマ移動に対応していないため、再生しながら解析しました）') : how === 'two' && P.done < nF * 0.95 ? $t("（2段階解析：インパクトの前後を細かく解析し、作業量を約{$0}%減らしました）", Math.round((1 - P.done / nF) * 100)) : '';
     V.status(joinS($t("解析完了：{$0}コマ{$1}。所要時間 約{$2}秒。", raw.length, note, Math.round((performance.now() - t0) / 1000)),
-      nImp < st.expected ? $t("見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください。", nImp) : '', V.res.slowNote, inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
+      nImp < st.expected ? $t("見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください。", nImp) : st.expected ? '' : !nImp ? $t("打球らしい動きが見つかりませんでした。種目と撮影する位置が合っているか、選手の全身が画面に映っているかを確認してください。") : V.res.unsure ? $t("自動で{$0}球と数えましたが、打球かどうか、はっきりしない動きが{$1}か所あります。球の一覧を確かめ、違うときは、画面の上の「球数」で撮った球の数を選んでください。", nImp, V.res.unsure) : $t("自動で{$0}球と数えました。違うときは、画面の上の「球数」で撮った球の数を選んでください。", nImp), V.res.slowNote, inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
     logQuality(V);
     if (curTab() !== V.view) toast($t("「{$0}」の解析が終わりました。結果を見る", VN[V.view]), '#' + V.view); // 見ているタブからは移さない
   } catch (e) {
@@ -1377,7 +1378,7 @@ function renderQlog() {
   // 再発注意：同じ位置から撮った別々の動画で、いちばん新しいものから3本以上続いたときだけ。次の動画で直っていれば消える
   for (const pos of ['front', 'back', 'side']) {
     const R = store.runs.filter(r => r.pos === pos).sort((a, b) => b.at - a.at);
-    for (const t of new Set(R.length ? R[0].types : [])) { let n = 0; while (n < R.length && R[n].types.includes(t)) n++; if (n >= 3) al.push(`<li><b>${$t("再発注意：{$0}が{$1}の動画で{$2}本続いています", esc($t(t)), esc(label('view', pos === 'back' ? 'back_view' : pos)), n)}</b>　${/^(スイング数不一致|球数の設定より多い動き)$/.test(t) ? $t("画面の上の「球数」を、撮った球の数に合わせましょう。") : $t("撮影ガイドを見直すか、撮影位置を固定しましょう。")}</li>`); }
+    for (const t of new Set(R.length ? R[0].types : [])) { let n = 0; while (n < R.length && R[n].types.includes(t)) n++; if (n >= 3) al.push(`<li><b>${$t("再発注意：{$0}が{$1}の動画で{$2}本続いています", esc($t(t)), esc(label('view', pos === 'back' ? 'back_view' : pos)), n)}</b>　${/^(スイング数不一致|球数の設定より多い動き|球数があいまい)$/.test(t) ? $t("画面の上の「球数」を、撮った球の数に合わせましょう。") : $t("撮影ガイドを見直すか、撮影位置を固定しましょう。")}</li>`); }
   }
   $('#qLog').innerHTML = !L.length ? '<li>' + $t('記録はまだありません。') + '</li>' : al.join('') + L.slice(-8).reverse().map(q => `<li><span class="muted">${$t("{$0}・{$1}・重要度{$2}", esc(q.date), esc(q.vlabel || ''), esc($t(q.sev)))}</span><br><b>${esc($t(q.type))}</b>　${esc(q.text)}</li>`).join('');
 }
@@ -1530,7 +1531,7 @@ const setHand = h => { st.hand = h; if (curPlayer() === store.self.id && store.s
 $('#hR').addEventListener('click', () => setHand('right'));
 $('#hL').addEventListener('click', () => setHand('left'));
 $('#mode').addEventListener('change', e => { st.mode = e.target.value; });
-$('#exp').addEventListener('change', e => { st.expected = Math.max(1, Math.min(12, +e.target.value || 5)); e.target.value = st.expected; paintHowto(); for (const k of doneViews()) rejudge(st.v[k]); });
+$('#exp').addEventListener('change', e => { st.expected = +e.target.value || 0; paintHowto(); for (const k of doneViews()) rejudge(st.v[k]); });
 try { const h = localStorage.getItem('fh-hand'); if (h === 'left') { st.hand = 'left'; $('#hR').setAttribute('aria-pressed', false); $('#hL').setAttribute('aria-pressed', true); } } catch (e) {}
 try { const sv = localStorage.getItem('fh-shot'); if (A.SHOTS[sv]) { st.shot = sv; $('#shot').value = sv; } } catch (e) {}
 $('#player').addEventListener('change', e => {
