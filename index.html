@@ -100,7 +100,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .cmpSlot{background:var(--card);border-radius:14px;padding:8px;min-width:0}
 .cmpHead{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}.cmpHead b{flex-basis:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmpHead button,.cmpFile span{font-size:13px;min-height:40px}
-.cmpFile{display:inline-flex}.cmpFile input{position:absolute;width:1px;height:1px;opacity:0}.cmpFile span{display:inline-flex;align-items:center;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+.cmpFile{display:inline-flex}.cmpSp{flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:2px 8px}.cmpSlow{max-width:100%}.cmpFile input{position:absolute;width:1px;height:1px;opacity:0}.cmpFile span{display:inline-flex;align-items:center;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
 .cmpBox{position:relative;width:100%;aspect-ratio:9/16;max-height:72vh;margin:0 auto;background:#000;border-radius:10px;overflow:hidden}
 .cmpGrid.tb .cmpBox,.cmpGrid.one .cmpBox{max-width:100%;width:auto;height:min(72vh,100%)}
 .cmpZoom{position:absolute;inset:0;transform-origin:0 0;will-change:transform}.cmpZoom video,.cmpZoom canvas{position:absolute;inset:0;width:100%;height:100%}.cmpZoom video{object-fit:fill}
@@ -154,6 +154,12 @@ label.pick input{position:absolute;opacity:0;width:1px;height:1px}
       <button data-a="rate">速度 0.5×</button>
       <button data-a="skel" aria-pressed="true">骨格 表示中</button>
     </div>
+    <div class="slowBox"><label>動画の速さ <select class="slow"><option value="1">実際と同じ速さ</option><option value="2">スロー 1/2倍</option><option value="4">スロー 1/4倍（120コマ/秒で撮影）</option><option value="5">スロー 1/5倍</option><option value="8">スロー 1/8倍（240コマ/秒で撮影）</option><option value="10">スロー 1/10倍</option></select></label>
+      <details><summary>スロー動画のとき</summary><ul>
+        <li>上のボタンで「速度 1×」にして再生し、動きが実際よりゆっくりなら、何分の1の速さかを選びます。30コマ/秒で再生される動画なら、120コマ/秒で撮ったものは 1/4倍、240コマ/秒で撮ったものは 1/8倍です。</li>
+        <li>途中で速さが変わる動画は、正しく測れません。iPhoneの「スローモーション」で撮った動画は、始めと終わりがふつうの速さになっていることがあります。写真アプリで動画を開いて「編集」を押し、スローの範囲を示す縦の線を両端まで広げてから、選んでください。</li>
+        <li>実際と同じ速さで再生される動画は、60コマ/秒や120コマ/秒で撮ったものでも、「実際と同じ速さ」のままにします。</li>
+      </ul></details></div>
     <div class="run"><button class="pri go">この動画を解析する</button></div>
     <div class="status muted" aria-live="polite"></div>
     <div class="prog hide"><i></i></div>
@@ -204,6 +210,7 @@ label.pick input{position:absolute;opacity:0;width:1px;height:1px}
 details.more{margin-top:12px}details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--court)}
 .ck{display:grid;gap:10px}.ck>div{background:var(--card);border-radius:12px;padding:12px 14px;border-left:6px solid var(--line)}.ck>div.ok{border-left-color:var(--ok)}.ck>div.warn{border-left-color:var(--ball)}.ck>div.ng{border-left-color:var(--bad)}
 .ck .hd{display:flex;gap:10px;align-items:baseline;justify-content:space-between}.ck .hd>span:last-child{flex:none}.ck .hd b{font:700 26px/1 Outfit,sans-serif}.ck p{margin:6px 0 0;font-size:15px}.ck small{color:var(--mut);font-size:13px;display:block;margin-top:4px}
+.slowBox{margin:10px 0}.slowBox select{max-width:100%}.slowBox summary{cursor:pointer;padding:10px 0}.slowBox ul{margin:0;padding-left:1.3em;color:var(--mut);font-size:14px}.slowBox li{margin:4px 0}
 .sw .bt{display:flex;gap:4px}.sw .bt button{flex:1;padding:0 4px;font-size:14px;min-height:40px}.sw .bt [data-a=s]{flex:2.6}
 .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:13px;font-weight:700}
 .chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
@@ -298,22 +305,22 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px;border-top:1px solid 
   <div class="wrap"><p class="langRow hide"><label>言語 / Language <select id="langSel"></select></label></p>姿勢推定：Google MediaPipe Pose Landmarker（端末内で実行）。2D映像からの推定のため、回旋角などは目安です。記録はこのブラウザ内にだけ保存されます。</div></footer>
 
 <script type="module">
-import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=4462427b';
-import * as A from './lib/analysis.mjs?v=4462427b';
-import { Store, LSK } from './lib/store.mjs?v=4462427b';
-import { newId, ymd } from './lib/ids.mjs?v=4462427b';
-import { overallScore } from './lib/migrate.mjs?v=4462427b';
-import { SHOT_CODE, label } from './lib/enums.mjs?v=4462427b';
-import { parseRoster } from './lib/roster.mjs?v=4462427b';
+import { $t, translateDom, LANGS, LANG, setLang, fmtDate, joinS } from './lib/i18n.mjs?v=02d65468';
+import * as A from './lib/analysis.mjs?v=02d65468';
+import { Store, LSK } from './lib/store.mjs?v=02d65468';
+import { newId, ymd } from './lib/ids.mjs?v=02d65468';
+import { overallScore } from './lib/migrate.mjs?v=02d65468';
+import { SHOT_CODE, label } from './lib/enums.mjs?v=02d65468';
+import { parseRoster } from './lib/roster.mjs?v=02d65468';
 // 静的なHTMLの文言（<template> の中も含む）を、選んだ言語に訳す（日本語のときは何もしない）
 translateDom(document);
-import { initCapture } from './lib/capture.mjs?v=4462427b';
-import * as M from './lib/motion.mjs?v=4462427b';
-import { initAnnotate } from './lib/annotate.mjs?v=4462427b';
-import { initPick } from './lib/pick.mjs?v=4462427b';
-import { initCompare } from './lib/compare.mjs?v=4462427b';
-import { initRacket, loadRacket } from './lib/racket.mjs?v=4462427b';
-import { initThree } from './lib/three-ui.mjs?v=4462427b';
+import { initCapture } from './lib/capture.mjs?v=02d65468';
+import * as M from './lib/motion.mjs?v=02d65468';
+import { initAnnotate } from './lib/annotate.mjs?v=02d65468';
+import { initPick } from './lib/pick.mjs?v=02d65468';
+import { initCompare } from './lib/compare.mjs?v=02d65468';
+import { initRacket, loadRacket } from './lib/racket.mjs?v=02d65468';
+import { initThree } from './lib/three-ui.mjs?v=02d65468';
 {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -367,14 +374,14 @@ function fillPlayers() {
 
 // ---------- 撮影ガイド ----------
 const SERVE_GUIDE = {
-  front: [$t('サーバーの真後ろ（ベースラインの後方）から、ネット方向に向けて撮影'), $t('三脚で固定し、胸の高さ・4〜6m後ろから、トスの最高点と足元が両方入るように'), $t('毎回同じ位置からサーブする'), $t('60コマ/秒以上（スローモーション可）、太陽の方向（逆光）を避ける'), $t('トスのボールが見分けやすいよう、背景に白い物が少ない向きで')],
-  side: [$t('ネットと平行な真横から撮影（利き手側がおすすめ）'), $t('三脚で固定するのが基本（手持ちでも可：脇を締めて構える）。トスの最高点と足元が両方入る距離（5〜7m）で'), $t('毎回同じ位置からサーブする'), $t('60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'), $t('トスのボールが見分けやすいよう、背景に白い物が少ない向きで')],
+  front: [$t('サーバーの真後ろ（ベースラインの後方）から、ネット方向に向けて撮影'), $t('三脚で固定し、胸の高さ・4〜6m後ろから、トスの最高点と足元が両方入るように'), $t('毎回同じ位置からサーブする'), $t('60コマ/秒以上（スロー動画は「動画の速さ」も選ぶ）、太陽の方向（逆光）を避ける'), $t('トスのボールが見分けやすいよう、背景に白い物が少ない向きで')],
+  side: [$t('ネットと平行な真横から撮影（利き手側がおすすめ）'), $t('三脚で固定するのが基本（手持ちでも可：脇を締めて構える）。トスの最高点と足元が両方入る距離（5〜7m）で'), $t('毎回同じ位置からサーブする'), $t('60コマ/秒以上（スロー動画は「動画の速さ」も選ぶ）、逆光と背景の人を避ける'), $t('トスのボールが見分けやすいよう、背景に白い物が少ない向きで')],
 };
 const STROKE_GUIDE = {
-  front: [$t('プレーヤーと向き合う位置（打球方向側）から撮影'), $t('打球が当たらないよう、打球方向（ターゲットの線上）から15〜30°ほど外した位置に（フェンス越しも可）'), $t('三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける')],
-  side: [$t('打球方向に対して真横（利き手側がおすすめ）から撮影'), $t('三脚で固定するのが基本（手持ちでも可：脇を締め、コートの線や地面が多く映るように）。腰の高さ・4〜6m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('毎回同じ場所・同じ向きで打つ'), $t('60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける'), $t('白いボールが見分けやすいよう、背景に白い壁や白いウェアの人が入らない向きで')],
+  front: [$t('プレーヤーと向き合う位置（打球方向側）から撮影'), $t('打球が当たらないよう、打球方向（ターゲットの線上）から15〜30°ほど外した位置に（フェンス越しも可）'), $t('三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('60コマ/秒以上（スロー動画は「動画の速さ」も選ぶ）、逆光と背景の人を避ける')],
+  side: [$t('打球方向に対して真横（利き手側がおすすめ）から撮影'), $t('三脚で固定するのが基本（手持ちでも可：脇を締め、コートの線や地面が多く映るように）。腰の高さ・4〜6m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('毎回同じ場所・同じ向きで打つ'), $t('60コマ/秒以上（スロー動画は「動画の速さ」も選ぶ）、逆光と背景の人を避ける'), $t('白いボールが見分けやすいよう、背景に白い壁や白いウェアの人が入らない向きで')],
 };
-const STROKE_BACK_GUIDE = [$t('選手の背中側（打球方向の反対側）から、打球方向に向けて撮影'), $t('真後ろから15〜30°ほどずらすと、打点とラケットが体に隠れにくくなります'), $t('三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('60コマ/秒以上（スローモーション可）、逆光と背景の人を避ける')];
+const STROKE_BACK_GUIDE = [$t('選手の背中側（打球方向の反対側）から、打球方向に向けて撮影'), $t('真後ろから15〜30°ほどずらすと、打点とラケットが体に隠れにくくなります'), $t('三脚で固定し、腰の高さ・5〜8m離れて全身とラケットを入れる（人物は画面の高さの約5割、頭の上にトス・ラケットの余白を残す）'), $t('60コマ/秒以上（スロー動画は「動画の速さ」も選ぶ）、逆光と背景の人を避ける')];
 const GUIDES = { fore: STROKE_GUIDE, back: STROKE_GUIDE, serveO: SERVE_GUIDE, serveC: SERVE_GUIDE };
 // フォアを正面から撮るときは、外す側で、打球の瞬間の正確さが変わる（v2.5.0。lib/analysis.mjs の shiftOf）
 const guideFor = view => view !== 'front' || st.shot.startsWith('serve') ? GUIDES[st.shot][view] : strokeBack() ? STROKE_BACK_GUIDE : st.shot === 'fore' ? [...STROKE_GUIDE.front, $t('外すときは、選手の利き手の側（右利きなら、向かって左）へ外すと、打球の瞬間を正確に見つけやすくなります')] : STROKE_GUIDE.front;
@@ -448,7 +455,7 @@ function stayAwake() {
 function paintBusy(V) {
   const run = !!V.run, rec = !!V.rec, body = $('.resBody', V.root), b = $('.rec', V.root);
   $('.go', V.root).disabled = run || rec; $('.prog', V.root).classList.toggle('hide', !run);
-  $('.ctrl', V.root).querySelectorAll('button:not([data-a=skel])').forEach(x => { x.disabled = run || rec; });
+  $('.ctrl', V.root).querySelectorAll('button:not([data-a=skel])').forEach(x => { x.disabled = run || rec; }); $('.slow', V.root).disabled = run || rec;
   $('.result', V.root).inert = run; if (body) body.inert = rec;
   if (b) b.textContent = rec ? $t('書き出しをやめる') : $t('骨格つき動画を保存');
 }
@@ -486,7 +493,9 @@ function loadFile(V, blob, name, meta) {
     nextRecord();
   }
   if (V.url) URL.revokeObjectURL(V.url);
-  V.url = URL.createObjectURL(blob); V.name = name; V.vid = vidOf(`${name}|${blob.size}`); resetData(V); paintBusy(V); THR && THR.reset(); V.sync = meta && meta.syncId ? meta : null; V.metaDur = meta && Number.isFinite(meta.dur) && meta.dur > 0 ? meta.dur : NaN;
+  V.url = URL.createObjectURL(blob); V.name = name; V.vid = vidOf(`${name}|${blob.size}`); resetData(V); paintBusy(V); THR && THR.reset();
+  V.len = V.dur = NaN; V.video.slow = 1; $('.slow', root).value = '1'; $('.slowBox', root).classList.toggle('hide', !(meta && meta.file)); // スローの指定は、選んだ動画だけ（アプリ内の撮影は、いつも実際と同じ速さ）。動画ごとに「実際と同じ速さ」から始める
+  V.sync = meta && meta.syncId ? meta : null; V.metaDur = meta && Number.isFinite(meta.dur) && meta.dur > 0 ? meta.dur : NaN;
   $('.result', root).classList.add('hide'); $('.result', root).innerHTML = '';
   V.video.shown = null; V.video.defaultPlaybackRate = V.rate; V.video.src = V.url; V.video.playbackRate = V.rate; paintRate(V); // 選んだ速さは、別の動画を読み込んでもそのまま
   $('.pl', root).textContent = $t('別の動画を選ぶ（{$0}）', name);
@@ -541,6 +550,17 @@ function paintTabs() {
   $('#t-front').firstChild.textContent = `① ${VN.front}`;
   $('#t-side').firstChild.textContent = `② ${VN.side}`;
 }
+// 動画の長さと大きさ。スローの指定があるときは、本当の時間も出す
+function sayReady(V) {
+  V.status(!Number.isFinite(V.dur) ? $t('この動画は長さの情報がないため、再生しながら解析します（通常より時間がかかります）。') : slowOf(V.video) > 1 ? $t("長さ {$0}秒（本当の時間で{$1}秒）・{$2}×{$3}。準備ができたら解析してください。", V.len.toFixed(1), V.dur.toFixed(1), V.W, V.H) : $t("長さ {$0}秒・{$1}×{$2}。準備ができたら解析してください。", V.dur.toFixed(1), V.W, V.H));
+}
+// 動画の速さ（k 分の1のスロー）を変える。時間の進み方が変わると、調べるコマも数値も変わるので、解析ずみなら結果を消して解析し直す。○×と「確認ずみ」は、同じコマに付くように時刻を直して残す
+function setSlow(V, k) {
+  const v = V.video, r = slowOf(v) / k, { raw, marks, sure } = V; if (r === 1 || V.run || V.rec) return;
+  v.slow = k; V.dur = V.len / k; if (!raw) { if (V.url && v.readyState) sayReady(V); return; }
+  v.pause(); resetData(V); V.marks = marks.map(m => ({ ...m, t: m.t * r })); V.sure = sure.map(t => t * r); THR && THR.reset();
+  $('.result', V.root).classList.add('hide'); $('.result', V.root).innerHTML = ''; V.paint(); markTabs(); renderReport(); runAnalysis(V);
+}
 function buildView(view) {
   const root = $('#v-' + view), tpl = $('#tplView').content.cloneNode(true);
   root.append(tpl);
@@ -548,7 +568,8 @@ function buildView(view) {
   paintLabels(V);
   const status = t => { $('.status', root).textContent = t; };
   V.status = status;
-  $('input[type=file]', root).addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(V, f, f.name, {}); });
+  $('input[type=file]', root).addEventListener('change', e => { const f = e.target.files[0]; if (f) loadFile(V, f, f.name, { file: true }); });
+  $('.slow', root).addEventListener('change', e => setSlow(V, +e.target.value));
   $('.camBtn', root).addEventListener('click', () => { if (CAP && CAP.supported) CAP.open(view); });
   // ①の撮影位置（正面／後ろ）の切り替え
   root.querySelectorAll('.fromSel input').forEach(i => { i.name = 'fromSel-' + view; i.addEventListener('change', () => {
@@ -568,20 +589,19 @@ function buildView(view) {
       V.video.currentTime = 0;
     }
     // それでも長さが分からないとき（Safari で録画した動画など）は、録画した時間を使う
-    V.dur = Number.isFinite(V.video.duration) && V.video.duration > 0 ? V.video.duration : V.metaDur;
+    V.len = Number.isFinite(V.video.duration) && V.video.duration > 0 ? V.video.duration : V.metaDur; V.dur = V.len / slowOf(V.video);
     V.W = V.video.videoWidth; V.H = V.video.videoHeight;
     V.canvas.width = V.W; V.canvas.height = V.H;
     const stg = $('.stage', root); stg.style.aspectRatio = `${V.W} / ${V.H}`; stg.style.width = `min(100%, calc(62vh * ${V.W / V.H}))`;
     $('.stagebox', root).classList.remove('hide');
-    if (!Number.isFinite(V.dur)) { status($t('この動画は長さの情報がないため、再生しながら解析します（通常より時間がかかります）。')); return; }
-    status($t("長さ {$0}秒・{$1}×{$2}。準備ができたら解析してください。", V.dur.toFixed(1), V.W, V.H));
+    sayReady(V);
   });
   V.video.addEventListener('error', () => status($t('この動画は読み込めませんでした。MP4またはMOV形式でお試しください。')));
   const ctx = V.canvas.getContext('2d'), v = V.video;
   // 重ねる骨格：映像か結果が変わったときだけ描く（止まっている間は何もしない。前は、何もしていなくても1秒に約120回描いていた）
   let raf = 0, last;
   const paint = () => {
-    raf = 0; const f = V.skel && V.res ? A.shownFrame(V.res.drawFrames, shownT(V)) : null;
+    raf = 0; const f = V.skel && V.res ? A.shownFrame(V.res.drawFrames, shownT(V), 0.004, slowOf(v) > 1 ? 0.002 : 0.05) : null;
     if (f !== last) { last = f; ctx.clearRect(0, 0, V.canvas.width, V.canvas.height); if (f) drawSkel(ctx, f.lm, V.W, V.H, Math.max(V.W, V.H) / 1280, f.ball); }
     if (!v.paused && !v.ended) later();
   }, later = () => { if (!raf) raf = requestAnimationFrame(paint); };
@@ -603,22 +623,28 @@ function buildView(view) {
   $('.go', root).addEventListener('click', () => runAnalysis(V));
 }
 const paintRate = V => { $('[data-a=rate]', V.root).textContent = $t("速度 {$0}×", V.rate); };
+// ---------- 時刻の決まり（v2.7.0） ----------
+// アプリの中の時刻（t・raw・res・marks など）は、どれも「本当の時間」（秒）。スロー動画では、動画の時間（currentTime・mediaTime・duration）＝本当の時間 × slowOf(v)
+// 動画の時間を使うのは、動画を動かす・読む所（move・frameAt・seek・show・scanner の go と play・V.mt・v.shown・V.len）だけ。ここで換算するので、ほかの所は速さを気にしなくてよい
+const slowOf = v => v.slow || 1;
+// 細かく調べるときの間隔。スロー動画には細かいコマがあるので、標準でも60コマ/秒分を調べる（高速は30のまま）
+const fineOf = V => 1 / (st.mode === 'fine' || slowOf(V.video) > 1 && st.mode !== 'fast' ? 60 : 30);
 // 画面に出ているコマの時刻（ブラウザが教えてくれるときは本当の時刻）
-const shownT = V => V.mt != null && !V.video.seeking && Math.abs(V.mt - V.video.currentTime) < 0.15 ? V.mt : frameOf(V, V.video.currentTime);
+const shownT = V => V.mt != null && !V.video.seeking && Math.abs(V.mt - V.video.currentTime) < 0.15 ? V.mt / slowOf(V.video) : frameOf(V, V.video.currentTime / slowOf(V.video));
 // 動画の位置が c のときに映っているコマの時刻（解析したコマが近くに無ければ、c のまま）
 const frameOf = (V, c) => { const F = V.res && V.res.frames, f = F && F[A.shownIdx(F, c, 0.0005)]; return f && f.t <= c + 0.0005 && c - f.t < 0.05 ? f.t : c; };
 // いま見ている位置。球の画像を作っている間は動画の位置を借りているので、借りる前の位置
 const nowT = V => V.keepT != null ? frameOf(V, V.keepT) : shownT(V);
 // あとで動画をそのまま戻すための位置（コマの時刻に直さない。切れ目ちょうどへ戻すと、1つ前のコマが出ることがある）
-const posOf = V => V.keepT ?? V.video.currentTime;
+const posOf = V => V.keepT ?? V.video.currentTime / slowOf(V.video);
 // 利用者の操作で動画の位置を動かす（作りかけの画像は、そのあとで続きを作る）
 async function goTo(V, t) { if (V.run || V.rec) return; V.picJob = V.keepT = V.mt = null; await seek(V.video, t); fillPics(V); }
 // 1コマ動かす：解析したあとは、解析したコマからとなりのコマへ（必ず1コマ進む）。解析の前と、粗く見た所は、決まった間隔で
 function stepFrame(V, d) {
   const R = V.res, t = nowT(V);
   if (R) { const k = A.shownIdx(R.frames, t), a = R.times[k], b = R.times[k + d]; if (b != null && Math.abs(b - a) < 0.06 && Math.abs(t - a) < 0.06) return goTo(V, b); }
-  const now = V.keepT ?? Math.max(V.video.currentTime, (V.mt ?? -1) + SEEK_IN), end = Number.isFinite(V.video.duration) ? V.video.duration - 0.01 : Infinity;
-  return goTo(V, Math.max(0, Math.min(end, now + d / (st.mode === 'fine' ? 60 : 30))) - SEEK_IN);
+  const s = slowOf(V.video), now = V.keepT ?? Math.max(V.video.currentTime, (V.mt ?? -1) + SEEK_IN) / s, end = Number.isFinite(V.video.duration) ? (V.video.duration - 0.01) / s : Infinity;
+  return goTo(V, Math.max(0, Math.min(end, now + d * fineOf(V))) - SEEK_IN / s);
 }
 
 // 1コマごとの画像処理：カメラの揺れの推定（手持ち撮影の補正用）と、白いボールの検出（参考）
@@ -695,11 +721,11 @@ function frameAt(v, t, old = v.shown, lo = t - 0.3) {
   if (can) ask();
   return async (lim, end) => { if (m == null && !over) await Promise.race([came, new Promise(r => setTimeout(r, can ? lim : Math.min(lim, 35)))]); over = over || !!end; return m; };
 }
-async function seek(v, t, exact) { const shown = exact || DRAWN ? null : frameAt(v, t), late = await move(v, exact ? t : t + SEEK_IN); if (shown) await shown(250, true); return late; }
+async function seek(v, t, exact) { t *= slowOf(v); const shown = exact || DRAWN ? null : frameAt(v, t), late = await move(v, exact ? t : t + SEEK_IN); if (shown) await shown(250, true); return late; }
 // 時刻 t のコマを、確かに映す（画像にして見せるとき用）。Safari は、まれに前のコマのままになる。そのコマの知らせが来なければ、別の所へ動かしてから戻す。live()：まだ続けてよいか（ほかの操作が動画を動かしたら、すぐやめる。続けると、その操作のあとで位置をずらしてしまう）。返り値：時間切れなら true
 async function show(v, t, live) {
   for (let n = 0; ; n++) {
-    const late = await seek(v, t); if (late || DRAWN || !v.requestVideoFrameCallback || document.hidden || n > 2 || !live() || Math.abs((v.shown ?? -9) - t) < 0.012) return late;
+    const late = await seek(v, t); if (late || DRAWN || !v.requestVideoFrameCallback || document.hidden || n > 2 || !live() || Math.abs((v.shown ?? -9) - t * slowOf(v)) < 0.012) return late;
     await seek(v, t > 0.5 ? t - 0.4 : t + 0.4); if (!live()) return late;
   }
 }
@@ -736,12 +762,12 @@ const idxNear = (F, t) => { const k = A.shownIdx(F, t); return F[k + 1] && Math.
 // 動画のコマを1つずつ調べる道具（骨格・カメラの揺れ・ボール）。途中で別の動画・種目に替えたら CANCEL で止まる
 async function scanner(V, id) {
   const bar = $('.prog i', V.root), alive = () => { if (V.run !== id) throw CANCEL; }, lm = await getLandmarker(V.status); alive();
-  const v = V.video, fine = 1 / (st.mode === 'fine' ? 60 : 30), ball = V.view === 'side' || st.shot.startsWith('serve');
+  const v = V.video, slow = slowOf(v), fine = fineOf(V), ball = V.view === 'side' || st.shot.startsWith('serve');
   v.pause(); try { await v.play(); v.pause(); } catch (e) {}
   if (!DRAWN) await seek(v, 0.3); // Safari は、読みこんだ直後のはじめの移動で、画面が変わらないことがある。先に1回動かしておく
   V.status($t('解析中… 0%（最初のコマを準備しています）'));
   const t0 = performance.now(), P = { done: 0, total: 1 };
-  let prevT = null, lateN = 0, miss = 0, gap = fine, D = [], known1 = false, even = false, hid = hideAt, lag = 60, cur = null, sure = false, rep = 0; // D・known1・even：コマの間隔を調べるための値、もう分かったか、そろっているか。lag：コマが画面に出た知らせの遅れ（ミリ秒）。cur：いま映っているコマ（最後に調べたコマ）の時刻。sure：それが、ブラウザーの教えてくれた本当の時刻か。rep：コマが変わらないことが、続けて何回あったか
+  let prevT = null, lateN = 0, miss = 0, gap = fine, D = [], known1 = false, even = false, hid = hideAt, lag = 60, cur = null, sure = false, rep = 0; // D・known1・even：コマの間隔を調べるための値、もう分かったか、そろっているか。lag：コマが画面に出た知らせの遅れ（ミリ秒）。cur：いま映っているコマ（最後に調べたコマ）の、動画の中の時刻。sure：それが、ブラウザーの教えてくれた本当の時刻か。rep：コマが変わらないことが、続けて何回あったか
   // 1コマを調べる。t：そのコマの時刻。AI に渡す時計は、本当の時間の差だけ進める（動きのならし方が、コマの間隔に合うように）
   // カメラの揺れとボールの計算（rest）は、次のコマへ動かしている間に行う（待ち時間を使うので、その分早く終わる）
   let rest = null, last = null; const flush = () => { const g = rest; rest = null; if (g) g(); }; // last：最後に調べたコマの小さな画像
@@ -761,8 +787,9 @@ async function scanner(V, id) {
   };
   // 時刻 t に映っているコマへ動かす。返り値：そのコマの本当の時刻を待つ関数（時刻は、次に画面が描かれるときに分かる。分からないブラウザでは t のまま）
   // 3回続けて応答がない動画は、コマ移動に対応していないとみなす。画面を閉じていた間の遅れは数えず、同じコマをもう一度読む。probe：コマの間隔が、まだ分かっていない
+  // この中だけは「動画の時間」で考える（受け取る時刻と、返す時刻は、本当の時間）
   const go = async (t, probe) => {
-    alive(); if (hid !== hideAt) { hid = hideAt; miss = 0; }
+    t *= slow; alive(); if (hid !== hideAt) { hid = hideAt; miss = 0; }
     if (!DRAWN && !last) try { last = grabFrame(v, V.W, V.H); } catch (e) {} // 最初のコマ：動かす前の画像と比べて、変わるのを待つ
     const old = cur ?? v.shown, was = last, shown = !DRAWN || miss < 5 ? frameAt(v, t, old, rep ? old - 0.003 : undefined) : null;
     const mv = move(v, t + SEEK_IN); if (!DRAWN) await new Promise(r => setTimeout(r)); flush(); // Safari は、いったん手を離さないと移動が始まらない
@@ -779,14 +806,14 @@ async function scanner(V, id) {
       };
       // 別のコマのはずなのに変わらない：動画の部品が忙しいと、まれに表示が抜ける。同じコマの中で動かしても出てこないので、別の所（back。ふつうは前のコマ）へ動かし、それが映ってから、もう一度動かす
       // コマの間隔がそろっていない動画では、1.5コマ分進めても変わらないときだけ。続けて変わらないのは動画の終わりなので、くり返さず、長く待たない。知らせの無いブラウザーでは、back が映ったかを確かめられないので、大きく動かしたときだけ
-      const back = same ? old : t > 0.5 ? t - 0.4 : t + 0.4, far = !same || told && t - old > gap * (known1 && !even ? 1.4 : 0.9) && (!probe || fine > 0.02);
+      const back = same ? old : t > 0.5 ? t - 0.4 : t + 0.4, far = !same || told && t - old > gap * slow * (known1 && !even ? 1.4 : 0.9) && (!probe || fine * slow > 0.02);
       if (!await wait() && far && !late && rep < 2 && !document.hidden) { await move(v, back + SEEK_IN); await frameAt(v, back, null)(lim, true); await new Promise(r => setTimeout(r, 40)); await move(v, t + SEEK_IN); alive(); await wait(); }
     }
     return async () => {
       const m = shown ? await shown(DRAWN ? 60 : 0, true) : null; alive(); sure = m != null; miss = sure ? 0 : miss + 1;
       let again = !DRAWN && !document.hidden && same && !fresh; // 知らせが来ないとき：前に調べたコマのままか
       if (!sure && DRAWN && same && was) try { again = samePx(was, grabFrame(v, V.W, V.H)); } catch (e) {} // Chrome も、別のタブを見ている間と、動画の終わりの動かない所では、知らせを出さない。前に調べたコマの画像（was）と比べる
-      cur = m ?? (again ? old : t); rep = old != null && Math.abs(cur - old) < 0.003 ? rep + 1 : 0; return cur;
+      cur = m ?? (again ? old : t); rep = old != null && Math.abs(cur - old) < 0.003 ? rep + 1 : 0; return cur / slow;
     };
   };
   const tick = label => {
@@ -826,19 +853,19 @@ async function scanner(V, id) {
         const next = () => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(step) : requestAnimationFrame(n => step(n, null));
         const step = (now, md) => {
           if (fin) return; if (V.run !== id) return end();
-          const t = md && Number.isFinite(md.mediaTime) ? md.mediaTime : v.currentTime;
+          const t = (md && Number.isFinite(md.mediaTime) ? md.mediaTime : v.currentTime) / slow;
           if (md && md.presentedFrames) { if (seenN && md.presentedFrames - seenN > 1 && ++lost >= 5 && rate > 0.15) { rate *= 0.6; lost = 0; v.playbackRate = rate; } seenN = md.presentedFrames; }
           if (t > lastT + 1e-3) { got.push(one(t, ball)); flush(); lastT = t; }
           const f = Number.isFinite(dur) ? Math.min(1, t / dur) : 0; if (f) bar.style.width = (f * 100).toFixed(1) + '%';
           if (got.length % 5 === 0) V.status(Number.isFinite(dur) ? $t("再生しながら解析中… {$0}%（この動画はコマ移動に対応していないため、通常より時間がかかります）", Math.round(f * 100)) : $t("再生しながら解析中… {$0}秒まで（この動画は長さの情報がないため、通常より時間がかかります）", t.toFixed(1)));
-          if (v.ended || (Number.isFinite(dur) && t >= dur - 0.03)) return end();
+          if (v.ended || (Number.isFinite(dur) && t >= dur - 0.03 / slow)) return end();
           next();
         };
         v.addEventListener('ended', end, { once: true }); v.play().then(next).catch(end);
       });
       v.pause(); v.playbackRate = V.rate; alive();
       if (!got.length) throw new Error($t('動画を再生できませんでした'));
-      if (!Number.isFinite(dur)) V.dur = got[got.length - 1].t + fine;
+      if (!Number.isFinite(dur)) { V.dur = got[got.length - 1].t + fine; V.len = V.dur * slow; }
       return got;
     },
   };
@@ -880,7 +907,7 @@ async function analyze(V, id) {
     const inh = V.res.excl.filter(Boolean).length, PO = partnerOf(V), nImp = V.res.autoT.length;
     const note = how === 'play' ? $t('（この動画は長さの情報がない、またはコマ移動に対応していないため、再生しながら解析しました）') : how === 'two' && P.done < nF * 0.95 ? $t("（2段階解析：インパクトの前後を細かく解析し、作業量を約{$0}%減らしました）", Math.round((1 - P.done / nF) * 100)) : '';
     V.status(joinS($t("解析完了：{$0}コマ{$1}。所要時間 約{$2}秒。", raw.length, note, Math.round((performance.now() - t0) / 1000)),
-      nImp < st.expected ? $t("見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください。", nImp) : '', inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
+      nImp < st.expected ? $t("見つかったのは{$0}球です。球数の設定が合っているか、すべての球で選手の全身が画面に映っているかを確認してください。", nImp) : '', V.res.slowNote, inh && PO ? $t("{$0}で除外した球（{$1}球）を、こちらでも除外しています。", VN[PO.view], inh) : ''));
     logQuality(V);
     if (curTab() !== V.view) toast($t("「{$0}」の解析が終わりました。結果を見る", VN[V.view]), '#' + V.view); // 見ているタブからは移さない
   } catch (e) {
@@ -927,7 +954,7 @@ function linkExclusion(V, i, val) {
   recompute(O, O.touch ? O.res.impacts : null, ex);
   V.status($t("{$0}の同じ球（{$1}球目）も{$2}。", VN[O.view], j + 1, val ? $t('除外しました') : $t('集計に戻しました')));
 }
-const judge = (V, impacts, excl) => { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts || null, excl || null, st.shot, st.height, { fromBack: strokeBack(), cache: V.cache, seen: V.seen }); };
+const judge = (V, impacts, excl) => { V.res = A.analyzeView(V.view, V.raw, V.W, V.H, st.hand, st.expected, impacts || null, excl || null, st.shot, st.height, { fromBack: strokeBack(), cache: V.cache, seen: V.seen, slow: slowOf(V.video) }); };
 // 判定して画面に出す。impacts：手で直した打球のコマ（無ければ自動検出）、say：球の一覧の上に出す文
 function recompute(V, impacts, excl, say = '') {
   V.touch = !!impacts; V.pickText = say; judge(V, impacts, excl);
@@ -966,7 +993,7 @@ async function makePics(V) {
   const R = V.res, v = V.video; if (!R || V.run || V.rec || V.pick || !v.paused) return;
   const job = V.picJob = {}, todo = [];
   V.root.querySelectorAll('.sw img').forEach((im, i) => { const k = picKey(V, R.impacts[i]), u = V.pics.get(k); if (!u) todo.push([im, R.impacts[i], k]); else if (im.src !== u) im.src = u; });
-  if (todo.length && V.keepT == null) V.keepT = v.currentTime;
+  if (todo.length && V.keepT == null) V.keepT = posOf(V);
   for (const [im, i, k] of todo) { const u = await thumbAt(V, i, () => V.picJob === job); if (V.picJob !== job || V.run || V.rec) return; V.pics.set(k, u); im.src = u; }
   const t = V.keepT; if (t != null) { await seek(v, t, true); if (V.picJob === job) V.keepT = null; }
   if (V.pics.size > 60) { const use = new Set(V.res.impacts.map(k => picKey(V, k))); for (const k of [...V.pics.keys()]) if (V.pics.size > 40 && !use.has(k)) V.pics.delete(k); } // ためすぎない：使っていない古い画像から消す
@@ -1077,9 +1104,11 @@ function markOf(V, i, make) {
   return m;
 }
 // 検証データの1件の共通部分。t：自動検出の打球の時刻（ずれのとき）か、判定した球の時刻（○×のとき）
-const rowOf = (V, t) => ({ date: nowLabel(), shot: st.shot, view: V.view, mv: A.METRICS_V, vid: V.vid, bt: +t.toFixed(2) });
-// 同じ動画の同じ球をもう一度保存したら、前の分と置きかえる（二重に数えない）
-const sameRow = (a, b) => a.vid && a.vid === b.vid && a.view === b.view && a.shot === b.shot && a.k === b.k && Math.abs(a.bt - b.bt) <= 0.25;
+const rowOf = (V, t) => ({ date: nowLabel(), shot: st.shot, view: V.view, mv: A.METRICS_V, vid: V.vid, bt: +t.toFixed(2), ...slowRec(V) });
+// スロー動画のときだけ、何分の1の速さとして解析したかを残す
+const slowRec = V => slowOf(V.video) > 1 ? { slow: slowOf(V.video) } : {};
+// 同じ動画の同じ球をもう一度保存したら、前の分と置きかえる（二重に数えない）。動画の速さの指定を直したあとでも同じ球と分かるように、動画の中の時刻で比べる
+const sameRow = (a, b) => { const p = a.slow || 1, q = b.slow || 1; return a.vid && a.vid === b.vid && a.view === b.view && a.shot === b.shot && a.k === b.k && Math.abs(a.bt * p - b.bt * q) <= 0.25 * Math.max(p, q); };
 const putRows = (old, add, max) => old.filter(o => !add.some(n => sameRow(o, n))).concat(add).slice(-max);
 // インパクトのずれ（自動検出 → 人が決めたコマ）。i：何球目か、k：決めたコマ、ok：コマを選ぶ画面で確かめたか。自動検出が0.5秒以内に無い球（別の動きを拾った球）・別の球のほうが自動検出に近い球（手で足した球）は数えない（null）
 function hitRow(V, i, k, ok) {
@@ -1203,11 +1232,11 @@ async function recordOverlay(V) {
   const x = c.getContext('2d'), rec = new MediaRecorder(c.captureStream(30), { mimeType: mime, videoBitsPerSecond: 5e6 });
   rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.onerror = () => J.end('ng');
   let raf = 0, tries = 0, okT = 0, pct = 0;
-  const draw = () => { const f = V.res && A.shownFrame(V.res.drawFrames, shownT(V)); x.drawImage(v, 0, 0, c.width, c.height); if (f) drawSkel(x, f.lm, c.width, c.height, s * 1.4, f.ball); };
+  const draw = () => { const f = V.res && A.shownFrame(V.res.drawFrames, shownT(V), 0.004, slowOf(v) > 1 ? 0.002 : 0.05); x.drawImage(v, 0, 0, c.width, c.height); if (f) drawSkel(x, f.lm, c.width, c.height, s * 1.4, f.ball); };
   const tick = () => {
     if (!mine()) return; draw(); raf = requestAnimationFrame(tick);
     if (v.currentTime > okT + 1) { okT = v.currentTime; tries = 0; }
-    const p = Math.min(99, Math.floor(v.currentTime / (V.dur || v.duration) * 100)); if (p > pct) say($t('書き出し中… {$0}%（動画の長さぶん時間がかかります）', pct = p));
+    const p = Math.min(99, Math.floor(v.currentTime / (V.len || v.duration) * 100)); if (p > pct) say($t('書き出し中… {$0}%（動画の長さぶん時間がかかります）', pct = p));
   };
   const retry = () => { if (!mine() || document.hidden || !v.paused || v.ended) return; if (++tries > 4) J.end('ng'); else setTimeout(go, 300); };
   const go = () => { if (mine() && !document.hidden && !v.ended) v.play().then(() => { if (rec.state === 'paused') rec.resume(); }, retry); };
@@ -1292,7 +1321,7 @@ function renderReport() {
 function frontFrom() { return st.shot.startsWith('serve') || strokeBack() ? 'back' : 'front'; }
 function resultData() {
   const views = {};
-  for (const k of doneViews()) { const s = st.v[k].res.sum; views[k] = { form: s.form, cons: s.cons, n: st.v[k].res.impacts.length, excluded: st.v[k].res.excl.filter(Boolean).length, metrics: Object.fromEntries(s.rows.map(r => [r.def.k, { mean: Number.isFinite(r.mean) ? +r.mean.toFixed(3) : null, sd: +r.sd.toFixed(3) }])) }; }
+  for (const k of doneViews()) { const s = st.v[k].res.sum; views[k] = { form: s.form, cons: s.cons, n: st.v[k].res.impacts.length, excluded: st.v[k].res.excl.filter(Boolean).length, ...slowRec(st.v[k]), metrics: Object.fromEntries(s.rows.map(r => [r.def.k, { mean: Number.isFinite(r.mean) ? +r.mean.toFixed(3) : null, sd: +r.sd.toFixed(3) }])) }; }
   const checks = Object.fromEntries(checksNow().map(c => [c.id, c.score]));
   const ckT = Object.fromEntries(checksNow().map(c => [c.id, ckSig(c)])), ckH = Object.fromEntries(checksNow().map(c => [c.id, ckHas(c)]));
   const now = Date.now();
